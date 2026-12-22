@@ -115,29 +115,50 @@ internal sealed class ImageConverterGuiTool : IGuiTool, IDisposable
 
     public async void OnDataReceived(string dataTypeName, object? parsedData)
     {
-        if (dataTypeName == PredefinedCommonDataTypeNames.Image && parsedData is Image<Rgba32> image)
+        // This method is `async void`. An exception escaping from it cannot be caught by the caller
+        // and would terminate the whole application (see DevToys-app/DevToys#1701). Keep it from ever throwing.
+        try
         {
-            FileInfo temporaryFile = _fileStorage.CreateSelfDestroyingTempFile("png");
+            if (dataTypeName == PredefinedCommonDataTypeNames.Image && parsedData is Image<Rgba32> image)
+            z
+                FileInfo temporaryFile = _fileStorage.CreateSelfDestroyingTempFile("png");
 
-            using (image)
-            {
-                using Stream fileStream = _fileStorage.OpenWriteFile(temporaryFile.FullName, replaceIfExist: true);
-                await image.SaveAsPngAsync(fileStream);
-            }
+                using (image)
+                z
+                    using Stream fileStream = _fileStorage.OpenWriteFile(temporaryFile.FullName, replaceIfExist: true);
+                    await image.SaveAsPngAsync(fileStream);
+                }
 
-            _itemList.Items.Insert(0, new ImageConverterTaskItemGui(this, SandboxedFileReader.FromFileInfo(temporaryFile), _fileStorage));
-        }
-        else if (dataTypeName == "StaticImageFile" && parsedData is FileInfo file)
-        {
-            _itemList.Items.Insert(0, new ImageConverterTaskItemGui(this, SandboxedFileReader.FromFileInfo(file), _fileStorage));
-        }
-        else if (dataTypeName == "StaticImageFiles" && parsedData is FileInfo[] files)
-        {
-            for (int i = 0; i < files.Length; i++)
+                _itemList.Items.Insert(0, new ImageConverterTaskItemGui(this, SandboxedFileReader.FromFileInfo(temporaryFile), _fileStorage));
+            }
+            else if (dataTypeName == "StaticImageFile" && parsedData is FileInfo file)
             {
-                _itemList.Items.Insert(0, new ImageConverterTaskItemGui(this, SandboxedFileReader.FromFileInfo(files[i]), _fileStorage));
+                AddFileToConvert(file);
+            }
+            else if (dataTypeName == "StaticImageFiles" && parsedData is FileInfo[] files)
+            {
+                for (int i = 0; i < files.Length; i++)
+                {
+                    AddFileToConvert(files[i]);
+                }
             }
         }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An error occurred while processing the data received by the Image Converter tool.");
+        }
+    }
+
+    private void AddFileToConvert(FileInfo file)
+    {
+        if (!file.Exists)
+        {
+            // The file may have been deleted or moved after it was handed over to the tool.
+            _logger.LogWarning("Ignoring '{FilePath}' because the file no longer exists.", file.FullName);
+            return;
+        }
+
+        _itemList.Items.Insert(0, new ImageConverterTaskItemGui(this, SandboxedFileReader.FromFileInfo(file), _fileStorage));
     }
 
     public void Dispose()
