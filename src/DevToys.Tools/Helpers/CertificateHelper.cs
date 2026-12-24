@@ -1,6 +1,7 @@
 ﻿using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Text.RegularExpressions;
 using DevToys.Tools.Tools.EncodersDecoders.Certificate;
 using Microsoft.Extensions.Logging;
 
@@ -14,8 +15,14 @@ internal static class CertificateHelper
     // "The specified password is not correct." (ERROR_INVALID_PASSWORD)
     private const int ERROR_INVALID_PASSWORD_HRESULT = unchecked((int)0x80070056);
 
+    private const string CertificateSeparator = "----------------------------------------------------------------";
+
+    private static readonly Regex PemCertificateRegex
+        = new(@"-----BEGIN (?:X509 |TRUSTED )?CERTIFICATE-----(?<data>.*?)-----END (?:X509 |TRUSTED )?CERTIFICATE-----", RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     /// <summary>
     /// Returns the friendly formatted, decoded certificate details.
+    /// PEM bundles containing multiple certificates are supported: each certificate is decoded and the results are separated by a dashed line.
     /// CSR format is currently not supported in UWP, but is in .NET 7 <see href="https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.certificaterequest.loadsigningrequest?view=net-7.0"/>
     /// PEM format is limited by the current framework version <see href="https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509certificate2.createfrompemfile?view=net-7.0"/>
     /// </summary>
@@ -25,40 +32,55 @@ internal static class CertificateHelper
     internal static bool TryDecodeCertificate(ILogger logger, string input, string? password, out string? decoded)
     {
         decoded = null;
-        string publicCert = input;
-        if (publicCert.Contains('-'))
+
+        if (input.Contains("-----BEGIN", StringComparison.OrdinalIgnoreCase))
         {
-            string[] splitCert = input.Split('-', StringSplitOptions.RemoveEmptyEntries);
-            for (int i = 0; i < splitCert.Length; i++)
+            if (input.Contains(BeginCertificateRequest, StringComparison.OrdinalIgnoreCase))
             {
-                if (string.Equals(splitCert[i], BeginCertificate, StringComparison.OrdinalIgnoreCase))
+                decoded = CertificateDecoder.UnsupportedFormatError;
+                return false;
+            }
+
+            MatchCollection matches = PemCertificateRegex.Matches(input);
+            if (matches.Count > 0)
+            {
+                var certificates = new List<string>(matches.Count);
+                foreach (Match match in matches)
                 {
-                    publicCert = splitCert[i + 1];
-                    break;
+                    if (!TryDecodeSingleCertificate(logger, match.Groups["data"].Value, password, out string? certificateDecoded))
+                    {
+                        decoded = certificateDecoded;
+                        return false;
+                    }
+
+                    certificates.Add(certificateDecoded!);
                 }
-                // If this is a valid certificate request, we should still return true with the error message
-                else if (string.Equals(splitCert[i], BeginCertificateRequest, StringComparison.OrdinalIgnoreCase))
-                {
-                    decoded = CertificateDecoder.UnsupportedFormatError;
-                    return false;
-                }
+
+                decoded = string.Join(
+                    string.Concat(Environment.NewLine, Environment.NewLine, CertificateSeparator, Environment.NewLine, Environment.NewLine),
+                    certificates);
+                return true;
             }
         }
 
+        // Not a PEM certificate: either a base64 encoded DER/PFX certificate or invalid data.
+        return TryDecodeSingleCertificate(logger, input, password, out decoded);
+    }
+
+    private static bool TryDecodeSingleCertificate(ILogger logger, string base64EncodedCertificate, string? password, out string? decoded)
+    {
         X509Certificate2 certificate;
         try
         {
-            certificate = new X509Certificate2(Convert.FromBase64String(publicCert), password);
+            certificate = new X509Certificate2(Convert.FromBase64String(base64EncodedCertificate), password);
             decoded = certificate.ToString();
         }
         catch (CryptographicException wce)
         {
             // If this is a valid certificate, but an incorrect/missing password, we should still return true
-            if (wce.HResult == ERROR_INVALID_PASSWORD_HRESULT)
-            {
-                decoded = CertificateDecoder.InvalidPasswordError;
-            }
-
+            decoded = wce.HResult == ERROR_INVALID_PASSWORD_HRESULT
+                ? CertificateDecoder.InvalidPasswordError
+                : CertificateDecoder.UnsupportedFormatError;
             return false;
         }
         catch (Exception)
