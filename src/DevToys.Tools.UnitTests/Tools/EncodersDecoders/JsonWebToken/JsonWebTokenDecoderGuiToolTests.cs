@@ -215,4 +215,21 @@ public sealed class JsonWebTokenDecoderGuiToolTests : TestBase
         _payloadInput.Text.Should().Be(payloadContent);
         _headerInput.Text.Should().Be(headerContent);
     }
+
+    [Fact(DisplayName = "Decode Json Web Token with Base64Url specific characters in header and payload should return decoded content")]
+    public async Task DecodeTokenWithBase64UrlCharactersInHeaderAndPayloadShouldReturnDecodedContent()
+    {
+        // JWT segments are Base64Url encoded (RFC 7515), so they may contain '-' and '_' characters,
+        // which are not part of the standard Base64 alphabet. Token based on DevToys-app/DevToys#1414.
+        const string token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImE_In0.eyJqdGkiOiJhZG1pbiIsInN1YiI6Iui2hee6p-euoeeQhuWRmCIsInVzZXJUeXBlIjoiMSIsInVzZXJTdGF0dXMiOiIwIiwidXNlckNvZGUiOiJhZG1pbiJ9.oiMUKLnvLJAM1RFX6KEz4K0Spd5VDncIi7tSYuolN1_etQFGIdM8onYniLEwmnT4K0oHnjWdoGY_yHslyYNo-Q";
+
+        _toolMode.Off();
+        _tokenInput.Text(token);
+        await _decodeTool.WorkTask;
+        _infoBar.Description.Should().Be(JsonWebTokenEncoderDecoder.ValidToken);
+        _infoBar.Severity.Should().Be(UIInfoBarSeverity.Success);
+        _headerInput.Text.Should().Contain("\"kid\": \"a?\"");
+        _payloadInput.Text.Should().Contain("\"sub\": \"超级管理员\"");
+        _payloadInput.Text.Should().Contain("\"userCode\": \"admin\"");
+    }
 }

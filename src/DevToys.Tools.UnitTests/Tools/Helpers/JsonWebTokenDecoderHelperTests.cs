@@ -249,6 +249,37 @@ public class JsonWebTokenDecoderHelperTests
         tokenResult.Payload.Should().Be(formattedPayload.Data);
     }
 
+    [Fact(DisplayName = "Decode Json Web Token with Base64Url specific characters in header and payload should return decoded token")]
+    public async Task DecodeTokenWithBase64UrlCharactersInHeaderAndPayloadShouldReturnDecodedToken()
+    {
+        // JWT segments are Base64Url encoded (RFC 7515), so they may contain '-' and '_' characters,
+        // which are not part of the standard Base64 alphabet. Token based on DevToys-app/DevToys#1414.
+        const string headerContent = "{\"alg\":\"HS256\",\"typ\":\"JWT\",\"kid\":\"a?\"}";
+        const string payloadContent = "{\"jti\":\"admin\",\"sub\":\"超级管理员\",\"userType\":\"1\",\"userStatus\":\"0\",\"userCode\":\"admin\"}";
+        const string token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImE_In0.eyJqdGkiOiJhZG1pbiIsInN1YiI6Iui2hee6p-euoeeQhuWRmCIsInVzZXJUeXBlIjoiMSIsInVzZXJTdGF0dXMiOiIwIiwidXNlckNvZGUiOiJhZG1pbiJ9.oiMUKLnvLJAM1RFX6KEz4K0Spd5VDncIi7tSYuolN1_etQFGIdM8onYniLEwmnT4K0oHnjWdoGY_yHslyYNo-Q";
+
+        var decodeParameters = new DecoderParameters();
+        var tokenParameters = new TokenParameters
+        {
+            Token = token
+        };
+
+        ResultInfo<JsonWebTokenResult, ResultInfoSeverity> result = await JsonWebTokenDecoderHelper.DecodeTokenAsync(
+            decodeParameters,
+            tokenParameters,
+            _logger,
+            CancellationToken.None);
+
+        result.Severity.Should().Be(ResultInfoSeverity.Success);
+        result.Data.Should().NotBeNull();
+
+        ResultInfo<string> formattedHeader = await GetFormattedDataAsync(headerContent);
+        ResultInfo<string> formattedPayload = await GetFormattedDataAsync(payloadContent);
+
+        result.Data!.Header.Should().Be(formattedHeader.Data);
+        result.Data!.Payload.Should().Be(formattedPayload.Data);
+    }
+
     private Task<ResultInfo<string>> GetFormattedDataAsync(string rawData) => JsonHelper.FormatAsync(
         rawData,
         Indentation.TwoSpaces,
