@@ -42,4 +42,20 @@ public sealed class EscapeUnescapeGuiToolTests : TestBase
         await _tool.WorkTask;
         _outputBox.Text.Should().Be("hello\\rworld\\r");
     }
+
+    [Fact]
+    public async Task UnescapeAndEscapeAdditionalCStyleSequences()
+    {
+        var conversionMode = (IUISwitch)_toolView.GetChildElementById("text-escape-unescape-conversion-mode-switch");
+
+        conversionMode.Off(); // Switch to Unescape
+        _inputBox.Text("\\a\\e\\101\\x41");
+        await _tool.WorkTask;
+        _outputBox.Text.Should().Be("\a\u001BAA");
+
+        conversionMode.On(); // Switch to Escape
+        _inputBox.Text("\a\u001B");
+        await _tool.WorkTask;
+        _outputBox.Text.Should().Be("\\a\\e");
+    }
 }

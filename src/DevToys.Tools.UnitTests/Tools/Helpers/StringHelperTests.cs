@@ -280,6 +280,9 @@ public class StringHelperTests
     [InlineData("", "")]
     [InlineData("hello world", "hello world")]
     [InlineData("hello\rworld", "hello\\rworld")]
+    [InlineData("hello\aworld", "hello\\aworld")]
+    [InlineData("hello\u001Bworld", "hello\\eworld")]
+    [InlineData("hello\vworld", "hello\\vworld")]
     internal void EscapeString(string input, string expectedResult)
     {
         StringHelper.EscapeString(input, new MockILogger(), CancellationToken.None)
@@ -292,9 +295,43 @@ public class StringHelperTests
     [InlineData("hello world", "hello world")]
     [InlineData("hello\rworld", "hello\rworld")]
     [InlineData("hello\\rworld", "hello\rworld")]
+    [InlineData("hello\\aworld", "hello\aworld")]
+    [InlineData("hello\\eworld", "hello\u001Bworld")]
+    [InlineData("hello\\vworld", "hello\vworld")]
+    [InlineData("hello\\'world", "hello'world")]
+    [InlineData("hello\\?world", "hello?world")]
+    [InlineData("\\101\\102\\103", "ABC")]
+    [InlineData("\\0", "\0")]
+    [InlineData("\\377", "\u00FF")]
+    [InlineData("\\400", " 0")]
+    [InlineData("\\777", "?7")]
+    [InlineData("\\8", "\\8")]
+    [InlineData("\\x41\\x42", "AB")]
+    [InlineData("\\x4", "\u0004")]
+    [InlineData("\\x4G", "\u0004G")]
+    [InlineData("\\x4g", "\u0004g")]
+    [InlineData("\\x", "\\x")]
+    [InlineData("\\xZZ", "\\xZZ")]
+    [InlineData("\\\\101", "\\101")]
+    [InlineData("\\\\x41", "\\x41")]
+    [InlineData("\\q", "\\q")]
     internal void UnescapeString(string input, string expectedResult)
     {
         StringHelper.UnescapeString(input, new MockILogger(), CancellationToken.None)
             .Data.Should().Be(expectedResult);
+    }
+
+    [Fact]
+    internal void EscapeAndUnescapeStringRoundTrip()
+    {
+        const string Original = "bell:\a vertical:\v escape:\u001B tab:\t \\ \" end";
+
+        ResultInfo<string> escaped = StringHelper.EscapeString(Original, new MockILogger(), CancellationToken.None);
+        escaped.HasSucceeded.Should().BeTrue();
+        escaped.Data.Should().Be("bell:\\a vertical:\\v escape:\\e tab:\\t \\\\ \\\" end");
+
+        ResultInfo<string> unescaped = StringHelper.UnescapeString(escaped.Data, new MockILogger(), CancellationToken.None);
+        unescaped.HasSucceeded.Should().BeTrue();
+        unescaped.Data.Should().Be(Original);
     }
 }

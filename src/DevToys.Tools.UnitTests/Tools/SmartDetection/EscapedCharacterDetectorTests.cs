@@ -17,6 +17,13 @@ public class EscapedCharacterDetectorTests : TestBase
     [InlineData("hello\\tworld", true)]
     [InlineData("hello\\fworld", true)]
     [InlineData("hello\\bworld", true)]
+    [InlineData("hello\\aworld", true)]
+    [InlineData("hello\\eworld", true)]
+    [InlineData("hello\\vworld", true)]
+    [InlineData("hello\\x41world", true)]
+    [InlineData("hello\\101world", true)]
+    [InlineData("hello\\xZZworld", false)]
+    [InlineData("hello\\8world", false)]
     public async Task TryDetectDataAsync(string input, bool expectedResult)
     {
         DataDetectionResult dataDetectionResult = new(false, input);
