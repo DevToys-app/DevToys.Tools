@@ -202,14 +202,18 @@ internal sealed partial class GZipEncoderDecoderGuiTool : IGuiTool, IDisposable
         {
             await TaskSchedulerAwaiter.SwitchOffMainThreadAsync(cancellationToken);
 
-            (string data, double differencePercentage) conversionResult
+            (string data, int uncompressedSize, int compressedSize, double differencePercentage) conversionResult
                 = await GZipHelper.CompressOrDecompressAsync(
                     input,
                     compressionModeSetting,
                     _logger,
                     cancellationToken);
 
-            _compressionRatioInfoBar.Description(string.Format(GZipEncoderDecoder.CompressionRatioValue, conversionResult.differencePercentage));
+            _compressionRatioInfoBar.Description(
+                string.Format(GZipEncoderDecoder.CompressionRatioValue, conversionResult.differencePercentage)
+                + " ("
+                + string.Format(GZipEncoderDecoder.CompressionSizes, conversionResult.uncompressedSize, conversionResult.compressedSize)
+                + ")");
             _outputText.Text(conversionResult.data);
         }
     }

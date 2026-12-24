@@ -1,4 +1,5 @@
-﻿using DevToys.Tools.Tools.EncodersDecoders.GZip;
+﻿using System.Text;
+using DevToys.Tools.Tools.EncodersDecoders.GZip;
 
 namespace DevToys.Tools.UnitTests.Tools.EncodersDecoders.GZip;
 
@@ -8,6 +9,7 @@ public sealed class GZipEncoderDecoderGuiToolTests : TestBase
     private readonly UIToolView _toolView;
     private readonly IUIMultiLineTextInput _inputBox;
     private readonly IUIMultiLineTextInput _outputBox;
+    private readonly IUIInfoBar _infoBar;
 
     public GZipEncoderDecoderGuiToolTests()
     {
@@ -17,6 +19,7 @@ public sealed class GZipEncoderDecoderGuiToolTests : TestBase
 
         _inputBox = (IUIMultiLineTextInput)_toolView.GetChildElementById("gzip-input-box");
         _outputBox = (IUIMultiLineTextInput)_toolView.GetChildElementById("gzip-output-box");
+        _infoBar = (IUIInfoBar)_toolView.GetChildElementById("gzip-compression-ratio-info-bar");
     }
 
     [Fact]
@@ -61,5 +64,46 @@ public sealed class GZipEncoderDecoderGuiToolTests : TestBase
         {
             _outputBox.Text.Should().Be("H4sIAAAAAAAAA7PJSM3JyVcozy/KSbEDAKEb3mcNAAAA");
         }
+    }
+
+    [Fact]
+    public async Task DisplaysCompressionSizes()
+    {
+        const string input = "Hello World!";
+
+        _inputBox.Text(input);
+        await _tool.WorkTask;
+
+        int uncompressedSize = Encoding.UTF8.GetByteCount(input);
+        int compressedSize = Convert.FromBase64String(_outputBox.Text).Length;
+        double percentage = (double)(uncompressedSize - compressedSize) / uncompressedSize * 100;
+
+        _infoBar.Description.Should().Be(
+            string.Format("{0:0.#} %", percentage)
+            + $" (Uncompressed: {uncompressedSize} B, Compressed: {compressedSize} B)");
+    }
+
+    [Fact]
+    public async Task DisplaysCompressionSizesWhenDecompressing()
+    {
+        const string input = "Hello World!";
+
+        _inputBox.Text(input);
+        await _tool.WorkTask;
+
+        string compressedText = _outputBox.Text;
+        var conversionMode = (IUISwitch)_toolView.GetChildElementById("gzip-compression-mode-switch");
+        conversionMode.Off(); // Switch to Decompress.
+        await _tool.WorkTask;
+
+        _outputBox.Text.Should().Be(input);
+
+        int uncompressedSize = Encoding.UTF8.GetByteCount(input);
+        int compressedSize = Convert.FromBase64String(compressedText).Length;
+        double percentage = (double)(uncompressedSize - compressedSize) / uncompressedSize * 100;
+
+        _infoBar.Description.Should().Be(
+            string.Format("{0:0.#} %", percentage)
+            + $" (Uncompressed: {uncompressedSize} B, Compressed: {compressedSize} B)");
     }
 }

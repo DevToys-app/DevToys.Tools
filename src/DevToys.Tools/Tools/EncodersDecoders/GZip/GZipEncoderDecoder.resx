@@ -141,6 +141,9 @@
   <data name="CompressionRatioValue" xml:space="preserve">
     <value>{0:0.#} %</value>
   </data>
+  <data name="CompressionSizes" xml:space="preserve">
+    <value>Uncompressed: {0} B, Compressed: {1} B</value>
+  </data>
   <data name="ConfigurationTitle" xml:space="preserve">
     <value>Configuration</value>
   </data>
