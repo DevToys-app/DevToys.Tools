@@ -42,7 +42,7 @@ internal static class JsonTableHelper
                 _ => throw new NotSupportedException($"Unhandled {nameof(CopyFormat)}: {format}"),
             };
             clipboard = new StringBuilder();
-            clipboard.AppendLine(string.Join(separator, properties));
+            clipboard.AppendLine(string.Join(separator, properties.Select(p => EscapeField(p, separator))));
         }
 
         foreach (JObject obj in flattened)
@@ -57,11 +57,29 @@ internal static class JsonTableHelper
 
             if (format.HasValue)
             {
-                clipboard!.AppendLine(string.Join(separator, values));
+                clipboard!.AppendLine(string.Join(separator, values.Select(v => EscapeField(v, separator))));
             }
         }
 
         return new(table, clipboard?.ToString() ?? string.Empty, ConvertResultError.None);
+    }
+
+    /// <summary>
+    /// Escapes a field for delimited text output (CSV, TSV, FSV) following RFC 4180:
+    /// fields that contain the separator, a double quote or a line break are wrapped in
+    /// double quotes, and embedded double quotes are doubled.
+    /// </summary>
+    private static string EscapeField(string value, char separator)
+    {
+        if (value.IndexOf(separator) < 0 &&
+            value.IndexOf('"') < 0 &&
+            value.IndexOf('\r') < 0 &&
+            value.IndexOf('\n') < 0)
+        {
+            return value;
+        }
+
+        return $"\"{value.Replace("\"", "\"\"")}\"";
     }
 
     internal record ConvertResult(DataGridContents? Data, string Text, ConvertResultError Error);
