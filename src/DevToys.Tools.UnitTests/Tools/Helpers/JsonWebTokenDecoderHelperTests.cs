@@ -1,4 +1,5 @@
-﻿using DevToys.Tools.Helpers;
+﻿using System.Text;
+using DevToys.Tools.Helpers;
 using DevToys.Tools.Helpers.JsonWebToken;
 using DevToys.Tools.Models;
 using Microsoft.Extensions.Logging;
@@ -247,6 +248,73 @@ public class JsonWebTokenDecoderHelperTests
 
         tokenResult.Header.Should().Be(formattedHeader.Data);
         tokenResult.Payload.Should().Be(formattedPayload.Data);
+    }
+
+    [Fact(DisplayName = "Decode Json Web Token with millisecond date claims should succeed and format them as dates")]
+    public async Task DecodeTokenWithMillisecondDateClaimsShouldSucceedAndFormatThem()
+    {
+        // Same shape as the token reported in DevToys-app/DevToys#1479: iat/exp are emitted in milliseconds.
+        const string payload = """{"iss":"sso","iat":1734444210991,"exp":1734530610991,"name":"John Doe"}""";
+        string token = CreateUnsignedToken(payload);
+
+        ResultInfo<JsonWebTokenResult, ResultInfoSeverity> result = await JsonWebTokenDecoderHelper.DecodeTokenAsync(
+            new DecoderParameters(),
+            new TokenParameters { Token = token },
+            _logger,
+            CancellationToken.None);
+
+        result.Severity.Should().Be(ResultInfoSeverity.Success);
+        result.Data.Should().NotBeNull();
+        result.Data!.Payload.Should().Contain("1734444210991");
+        result.Data.PayloadClaims.Should().ContainSingle(claim => claim.Key == "iat")
+            .Which.FormattedValue.Should().Be($"{DateTimeOffset.FromUnixTimeMilliseconds(1734444210991).ToLocalTime()} (1734444210991)");
+        result.Data.PayloadClaims.Should().ContainSingle(claim => claim.Key == "exp")
+            .Which.FormattedValue.Should().Be($"{DateTimeOffset.FromUnixTimeMilliseconds(1734530610991).ToLocalTime()} (1734530610991)");
+        result.Data.PayloadClaims.Should().ContainSingle(claim => claim.Key == "name" && claim.FormattedValue == null);
+    }
+
+    [Fact(DisplayName = "Decode Json Web Token with second date claims should keep formatting them as seconds")]
+    public async Task DecodeTokenWithSecondDateClaimsShouldFormatThemAsSeconds()
+    {
+        const string payload = """{"iat":1711862568}""";
+        string token = CreateUnsignedToken(payload);
+
+        ResultInfo<JsonWebTokenResult, ResultInfoSeverity> result = await JsonWebTokenDecoderHelper.DecodeTokenAsync(
+            new DecoderParameters(),
+            new TokenParameters { Token = token },
+            _logger,
+            CancellationToken.None);
+
+        result.Severity.Should().Be(ResultInfoSeverity.Success);
+        result.Data.Should().NotBeNull();
+        result.Data!.PayloadClaims.Should().ContainSingle(claim => claim.Key == "iat")
+            .Which.FormattedValue.Should().Be($"{DateTimeOffset.FromUnixTimeSeconds(1711862568).ToLocalTime()} (1711862568)");
+    }
+
+    [Fact(DisplayName = "Decode Json Web Token with out-of-range date claims should still succeed without formatting them")]
+    public async Task DecodeTokenWithOutOfRangeDateClaimsShouldSucceedWithoutFormattingThem()
+    {
+        const string payload = """{"iat":999999999999999999}""";
+        string token = CreateUnsignedToken(payload);
+
+        ResultInfo<JsonWebTokenResult, ResultInfoSeverity> result = await JsonWebTokenDecoderHelper.DecodeTokenAsync(
+            new DecoderParameters(),
+            new TokenParameters { Token = token },
+            _logger,
+            CancellationToken.None);
+
+        result.Severity.Should().Be(ResultInfoSeverity.Success);
+        result.Data.Should().NotBeNull();
+        result.Data!.Payload.Should().Contain("999999999999999999");
+        result.Data.PayloadClaims.Should().ContainSingle(claim => claim.Key == "iat" && claim.Value == "999999999999999999" && claim.FormattedValue == null);
+    }
+
+    private static string CreateUnsignedToken(string payloadJson)
+    {
+        static string Base64UrlEncode(string value)
+            => Convert.ToBase64String(Encoding.UTF8.GetBytes(value)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+        return $"{Base64UrlEncode("""{"alg":"HS256","typ":"JWT"}""")}.{Base64UrlEncode(payloadJson)}.signature";
     }
 
     private Task<ResultInfo<string>> GetFormattedDataAsync(string rawData) => JsonHelper.FormatAsync(

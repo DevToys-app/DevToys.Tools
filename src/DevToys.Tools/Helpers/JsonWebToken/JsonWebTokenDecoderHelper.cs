@@ -16,6 +16,10 @@ internal static class JsonWebTokenDecoderHelper
 {
     private static readonly HashSet<string> _claimDateFields = ["exp", "nbf", "iat", "auth_time", "updated_at"];
 
+    // Range accepted by DateTimeOffset.FromUnixTimeSeconds: 0001-01-01T00:00:00Z to 9999-12-31T23:59:59Z.
+    private const long MinUnixTimeSeconds = -62135596800;
+    private const long MaxUnixTimeSeconds = 253402300799;
+
     public static bool IsKnownClaimDateFields(string claim) => _claimDateFields.Contains(claim);
 
     public static ResultInfo<JsonWebTokenAlgorithm?> GetTokenAlgorithm(string token, ILogger logger)
@@ -204,11 +208,30 @@ internal static class JsonWebTokenDecoderHelper
             string? formattedValue = null;
             if (IsKnownClaimDateFields(claim.Type) && long.TryParse(claim.Value, out long value))
             {
-                formattedValue = $"{DateTimeOffset.FromUnixTimeSeconds(value).ToLocalTime()} ({claim.Value})";
+                formattedValue = TryFormatDateClaimValue(value);
             }
             processedClaims.Add(new(claim.Type, claim.Value, formattedValue, new(claimStartPosition, claim.Type.Length)));
         }
 
         return processedClaims;
+    }
+
+    private static string? TryFormatDateClaimValue(long value)
+    {
+        // RFC 7519 defines NumericDate as seconds since the epoch.
+        if (value >= MinUnixTimeSeconds && value <= MaxUnixTimeSeconds)
+        {
+            return $"{DateTimeOffset.FromUnixTimeSeconds(value).ToLocalTime()} ({value})";
+        }
+
+        // Some libraries emit timestamps in milliseconds instead of seconds (e.g. JavaScript's Date.now()).
+        // Format them instead of throwing an ArgumentOutOfRangeException that fails the whole token decode.
+        if (value >= MinUnixTimeSeconds * 1000 && value <= (MaxUnixTimeSeconds * 1000) + 999)
+        {
+            return $"{DateTimeOffset.FromUnixTimeMilliseconds(value).ToLocalTime()} ({value})";
+        }
+
+        // Not a timestamp we can represent: keep the decode result and only show the raw value.
+        return null;
     }
 }
