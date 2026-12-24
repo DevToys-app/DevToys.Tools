@@ -14,6 +14,29 @@ internal static class HashingHelper
         Action<HashingProgress>? progressCallback,
         CancellationToken cancellationToken)
     {
+        byte[] fileHash
+            = await ComputeHashBytesAsync(
+                hashAlgorithm,
+                inputStream,
+                hmacSecretKey,
+                progressCallback,
+                cancellationToken);
+
+        string? fileHashString
+            = BitConverter
+                .ToString(fileHash)
+                .Replace("-", string.Empty);
+
+        return fileHashString;
+    }
+
+    internal static async Task<byte[]> ComputeHashBytesAsync(
+        HashAlgorithmType hashAlgorithm,
+        Stream inputStream,
+        string? hmacSecretKey,
+        Action<HashingProgress>? progressCallback,
+        CancellationToken cancellationToken)
+    {
         Guard.IsNotNull(inputStream);
         Guard.IsNotEqualTo((int)HashAlgorithmType.None, (int)hashAlgorithm);
 
@@ -26,12 +49,7 @@ internal static class HashingHelper
                 progressCallback == null ? null : new Progress<HashingProgress>(progressCallback),
                 cancellationToken);
 
-        string? fileHashString
-            = BitConverter
-                .ToString(fileHash)
-                .Replace("-", string.Empty);
-
-        return fileHashString;
+        return fileHash;
     }
 
     internal static async Task<byte[]> ComputeHashAsync(

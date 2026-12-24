@@ -1,4 +1,5 @@
-﻿using DevToys.Tools.Tools.Generators.HashAndChecksum;
+﻿using DevToys.Tools.Models;
+using DevToys.Tools.Tools.Generators.HashAndChecksum;
 
 namespace DevToys.Tools.UnitTests.Tools.Generators;
 
@@ -128,5 +129,59 @@ public sealed class HashAndChecksumGeneratorCommandLineToolTests : TestBase
 
         result = consoleOutput.GetOutput().Trim();
         result.Should().Be(HashAndChecksumGenerator.ChecksumVerificationSucceeded);
+    }
+
+    [Fact]
+    public async Task HashTextAsBase64()
+    {
+        _tool.Input = "hello";
+        _tool.OutputFormat = HashOutputFormat.Base64;
+
+        using var consoleOutput = new ConsoleOutputMonitor();
+        int exitCode = await _tool.InvokeAsync(new MockILogger(), CancellationToken.None);
+        exitCode.Should().Be(0);
+
+        string result = consoleOutput.GetOutput().Trim();
+        result.Should().Be("XUFAKrxLKna5cZ2REBfFkg==");
+    }
+
+    [Fact]
+    public async Task HashTextSha256AsBase64IgnoresUppercase()
+    {
+        _tool.Input = "Hello";
+        _tool.HashAlgorithm = System.Security.Authentication.HashAlgorithmType.Sha256;
+        _tool.Uppercase = true;
+        _tool.OutputFormat = HashOutputFormat.Base64;
+
+        using var consoleOutput = new ConsoleOutputMonitor();
+        int exitCode = await _tool.InvokeAsync(new MockILogger(), CancellationToken.None);
+        exitCode.Should().Be(0);
+
+        string result = consoleOutput.GetOutput().Trim();
+        result.Should().Be("GF+NsyJx/iX1Yab8k4suJkMG7DBO2lGAB9F2SCY4GWk=");
+    }
+
+    [Fact]
+    public async Task HashChecksumBase64()
+    {
+        _tool.Input = "Hello";
+        _tool.OutputFormat = HashOutputFormat.Base64;
+        _tool.ChecksumVerification = "ixqZU8RhEpaoJ6v4xHgE1w==";
+
+        using var consoleOutput = new ConsoleOutputMonitor();
+        int exitCode = await _tool.InvokeAsync(new MockILogger(), CancellationToken.None);
+        exitCode.Should().Be(0);
+
+        string result = consoleOutput.GetOutput().Trim();
+        result.Should().Be(HashAndChecksumGenerator.ChecksumVerificationSucceeded);
+
+        // Base64 is case-sensitive, so a differently-cased checksum must not match.
+        _tool.ChecksumVerification = "IXQZU8RHEPAOJ6V4XHGE1W==";
+
+        exitCode = await _tool.InvokeAsync(new MockILogger(), CancellationToken.None);
+        exitCode.Should().Be(-1);
+
+        result = consoleOutput.GetOutput().Trim();
+        result.Should().Be(HashAndChecksumGenerator.ChecksumVerificationFailed);
     }
 }
