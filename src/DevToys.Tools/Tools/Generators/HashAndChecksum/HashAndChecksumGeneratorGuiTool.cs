@@ -40,6 +40,14 @@ internal sealed class HashAndChecksumGeneratorGuiTool : IGuiTool, IDisposable
             name: $"{nameof(HashAndChecksumGeneratorGuiTool)}.{nameof(hashAlgorithm)}",
             defaultValue: HashAlgorithmType.Md5);
 
+    /// <summary>
+    /// The format in which the generated hash should be displayed.
+    /// </summary>
+    private static readonly SettingDefinition<HashOutputFormat> outputFormat
+        = new(
+            name: $"{nameof(HashAndChecksumGeneratorGuiTool)}.{nameof(outputFormat)}",
+            defaultValue: HashOutputFormat.Hexadecimal);
+
     private enum GridRows
     {
         Stretch
@@ -58,6 +66,7 @@ internal sealed class HashAndChecksumGeneratorGuiTool : IGuiTool, IDisposable
     private readonly IUIStack _progressStack = Stack();
     private readonly IUIProgressBar _progressBar = ProgressBar();
     private readonly IUISingleLineTextInput _hmacSecretKeyInput = SingleLineTextInput("hash-checksum-generator-hmac-secret-key");
+    private readonly IUISetting _uppercaseSetting = Setting("hash-checksum-generator-uppercase-setting");
     private readonly IUIMultiLineTextInput _inputText = MultiLineTextInput("hash-checksum-generator-input-text");
     private readonly IUIFileSelector _fileSelector = FileSelector("hash-checksum-generator-input-file");
     private readonly IUISingleLineTextInput _output = SingleLineTextInput("hash-checksum-generator-output");
@@ -74,6 +83,8 @@ internal sealed class HashAndChecksumGeneratorGuiTool : IGuiTool, IDisposable
     {
         _logger = this.Log();
         _settingsProvider = settingsProvider;
+
+        ConfigureOutputFormatUI(_settingsProvider.GetSetting(outputFormat));
     }
 
     // For unit tests.
@@ -111,7 +122,18 @@ internal sealed class HashAndChecksumGeneratorGuiTool : IGuiTool, IDisposable
                                     Item(HashAlgorithmName.SHA512.Name, HashAlgorithmType.Sha512))
 
                                 .WithChildren(
-                                    Setting("hash-checksum-generator-uppercase-setting")
+                                    Setting("hash-checksum-generator-output-format-setting")
+                                        .Title(HashAndChecksumGenerator.OutputFormatTitle)
+                                        .Description(HashAndChecksumGenerator.OutputFormatDescription)
+
+                                        .Handle(
+                                            _settingsProvider,
+                                            outputFormat,
+                                            onOptionSelected: OnOutputFormatChanged,
+                                            Item(HashAndChecksumGenerator.OutputFormatHexadecimal, HashOutputFormat.Hexadecimal),
+                                            Item(HashAndChecksumGenerator.OutputFormatBase64, HashOutputFormat.Base64)),
+
+                                    _uppercaseSetting
                                         .Title(HashAndChecksumGenerator.UppercaseTitle)
                                         .Handle(_settingsProvider, uppercase, OnUppercaseChanged),
 
@@ -201,7 +223,12 @@ internal sealed class HashAndChecksumGeneratorGuiTool : IGuiTool, IDisposable
     {
         if (!string.IsNullOrEmpty(_output.Text) && !string.IsNullOrEmpty(_checksumVerification.Text))
         {
-            if (string.Equals(_output.Text, _checksumVerification.Text, StringComparison.OrdinalIgnoreCase))
+            // Base64 is case-sensitive, unlike hexadecimal.
+            StringComparison comparison = _settingsProvider.GetSetting(outputFormat) is HashOutputFormat.Base64
+                ? StringComparison.Ordinal
+                : StringComparison.OrdinalIgnoreCase;
+
+            if (string.Equals(_output.Text, _checksumVerification.Text, comparison))
             {
                 _infoBar.Title(HashAndChecksumGenerator.HashesMatch).Success();
             }
@@ -215,6 +242,25 @@ internal sealed class HashAndChecksumGeneratorGuiTool : IGuiTool, IDisposable
         else
         {
             _infoBar.Close();
+        }
+    }
+
+    private void OnOutputFormatChanged(HashOutputFormat outputFormat)
+    {
+        ConfigureOutputFormatUI(outputFormat);
+        StartComputeHash();
+    }
+
+    private void ConfigureOutputFormatUI(HashOutputFormat outputFormat)
+    {
+        if (outputFormat is HashOutputFormat.Base64)
+        {
+            // The uppercase option does not apply to Base64.
+            _uppercaseSetting.Disable();
+        }
+        else
+        {
+            _uppercaseSetting.Enable();
         }
     }
 
@@ -292,6 +338,7 @@ internal sealed class HashAndChecksumGeneratorGuiTool : IGuiTool, IDisposable
                     _input.Value,
                     _settingsProvider.GetSetting(hashAlgorithm),
                     _settingsProvider.GetSetting(uppercase),
+                    _settingsProvider.GetSetting(outputFormat),
                     _hmacSecretKeyInput.Text,
                     _cancellationTokenSource.Token);
         }
@@ -305,6 +352,7 @@ internal sealed class HashAndChecksumGeneratorGuiTool : IGuiTool, IDisposable
         OneOf<string, SandboxedFileReader> input,
         HashAlgorithmType hashAlgorithm,
         bool uppercase,
+        HashOutputFormat outputFormat,
         string hmacSecretKey,
         CancellationToken cancellationToken)
     {
@@ -339,6 +387,7 @@ internal sealed class HashAndChecksumGeneratorGuiTool : IGuiTool, IDisposable
                         inputStream,
                         hashAlgorithm,
                         uppercase,
+                        outputFormat,
                         hmacSecretKey,
                         UpdateProgress,
                         cancellationToken);
@@ -358,19 +407,27 @@ internal sealed class HashAndChecksumGeneratorGuiTool : IGuiTool, IDisposable
         Stream inputStream,
         HashAlgorithmType hashAlgorithm,
         bool uppercase,
+        HashOutputFormat outputFormat,
         string hmacSecretKey,
         Action<HashingProgress> progressCallback,
         CancellationToken cancellationToken)
     {
         try
         {
-            string fileHashString
-                = await HashingHelper.ComputeHashAsync(
+            byte[] fileHash
+                = await HashingHelper.ComputeHashBytesAsync(
                     hashAlgorithm,
                     inputStream,
                     hmacSecretKey,
                     progressCallback,
                     cancellationToken);
+
+            if (outputFormat is HashOutputFormat.Base64)
+            {
+                return Convert.ToBase64String(fileHash);
+            }
+
+            string fileHashString = Convert.ToHexString(fileHash);
 
             if (!uppercase)
             {

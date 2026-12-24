@@ -1,5 +1,6 @@
 ﻿using System.Security.Authentication;
 using DevToys.Tools.Helpers;
+using DevToys.Tools.Models;
 using Microsoft.Extensions.Logging;
 using OneOf;
 
@@ -37,6 +38,12 @@ internal sealed class HashAndChecksumGeneratorCommandLineTool : ICommandLineTool
     internal bool Uppercase { get; set; } = false;
 
     [CommandLineOption(
+        Name = "output-format",
+        Alias = "o",
+        DescriptionResourceName = nameof(HashAndChecksumGenerator.OutputFormatOptionDescription))]
+    internal HashOutputFormat OutputFormat { get; set; } = HashOutputFormat.Hexadecimal;
+
+    [CommandLineOption(
         Name = "hmac",
         Alias = "m",
         DescriptionResourceName = nameof(HashAndChecksumGenerator.HmacSecretOptionDescription))]
@@ -72,12 +79,12 @@ internal sealed class HashAndChecksumGeneratorCommandLineTool : ICommandLineTool
                 return -1;
             }
 
-            string? fileHashString = null;
+            byte[] fileHash;
             ConsoleProgressBar? progressBar = Silent ? null : new ConsoleProgressBar();
             using (progressBar)
             {
-                fileHashString
-                    = await HashingHelper.ComputeHashAsync(
+                fileHash
+                    = await HashingHelper.ComputeHashBytesAsync(
                         HashAlgorithm,
                         inputStream,
                         HmacSecretKey,
@@ -88,10 +95,22 @@ internal sealed class HashAndChecksumGeneratorCommandLineTool : ICommandLineTool
                         cancellationToken);
             }
 
+            string fileHashString = OutputFormat switch
+            {
+                HashOutputFormat.Base64 => Convert.ToBase64String(fileHash),
+                _ => Uppercase ? Convert.ToHexString(fileHash) : Convert.ToHexString(fileHash).ToLowerInvariant()
+            };
+
             if (ChecksumVerification.HasValue)
             {
                 ResultInfo<string> checksum = await ChecksumVerification.Value.ReadAllTextAsync(_fileStorage, cancellationToken);
-                if (checksum.HasSucceeded && string.Equals(checksum.Data, fileHashString, StringComparison.OrdinalIgnoreCase))
+
+                // Base64 is case-sensitive, unlike hexadecimal.
+                StringComparison comparison = OutputFormat is HashOutputFormat.Base64
+                    ? StringComparison.Ordinal
+                    : StringComparison.OrdinalIgnoreCase;
+
+                if (checksum.HasSucceeded && string.Equals(checksum.Data, fileHashString, comparison))
                 {
                     Console.WriteLine(HashAndChecksumGenerator.ChecksumVerificationSucceeded);
                     return 0;
@@ -103,14 +122,7 @@ internal sealed class HashAndChecksumGeneratorCommandLineTool : ICommandLineTool
                 }
             }
 
-            if (!Uppercase)
-            {
-                Console.WriteLine(fileHashString.ToLowerInvariant());
-            }
-            else
-            {
-                Console.WriteLine(fileHashString);
-            }
+            Console.WriteLine(fileHashString);
 
             return 0;
         }

@@ -174,6 +174,21 @@
   <data name="Or" xml:space="preserve">
     <value>or</value>
   </data>
+  <data name="OutputFormatBase64" xml:space="preserve">
+    <value>Base64</value>
+  </data>
+  <data name="OutputFormatDescription" xml:space="preserve">
+    <value>Select whether the generated hash is displayed in hexadecimal or Base64</value>
+  </data>
+  <data name="OutputFormatHexadecimal" xml:space="preserve">
+    <value>Hexadecimal</value>
+  </data>
+  <data name="OutputFormatOptionDescription" xml:space="preserve">
+    <value>The format of the generated hash: Hexadecimal or Base64</value>
+  </data>
+  <data name="OutputFormatTitle" xml:space="preserve">
+    <value>Output format</value>
+  </data>
   <data name="OutputTitle" xml:space="preserve">
     <value>Output</value>
   </data>

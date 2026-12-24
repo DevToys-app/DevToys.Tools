@@ -232,6 +232,51 @@ namespace DevToys.Tools.Tools.Generators.HashAndChecksum {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Base64.
+        /// </summary>
+        internal static string OutputFormatBase64 {
+            get {
+                return ResourceManager.GetString("OutputFormatBase64", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select whether the generated hash is displayed in hexadecimal or Base64.
+        /// </summary>
+        internal static string OutputFormatDescription {
+            get {
+                return ResourceManager.GetString("OutputFormatDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hexadecimal.
+        /// </summary>
+        internal static string OutputFormatHexadecimal {
+            get {
+                return ResourceManager.GetString("OutputFormatHexadecimal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The format of the generated hash: Hexadecimal or Base64.
+        /// </summary>
+        internal static string OutputFormatOptionDescription {
+            get {
+                return ResourceManager.GetString("OutputFormatOptionDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Output format.
+        /// </summary>
+        internal static string OutputFormatTitle {
+            get {
+                return ResourceManager.GetString("OutputFormatTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Output.
         /// </summary>
         internal static string OutputTitle {
