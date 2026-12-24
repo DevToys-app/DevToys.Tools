@@ -1,4 +1,5 @@
-﻿using DevToys.Tools.Tools.EncodersDecoders.Certificate;
+﻿using System.Text.RegularExpressions;
+using DevToys.Tools.Tools.EncodersDecoders.Certificate;
 using DevToys.Tools.UnitTests.Tools.Helpers;
 
 namespace DevToys.Tools.UnitTests.Tools.EncodersDecoders.Certificate;
@@ -57,6 +58,21 @@ public sealed class CertificateDecoderGuiToolTests : TestBase
 
         string expectResult = CertificateHelperTests.CleanDateTimes(File.ReadAllText(TestDataProvider.GetFile(Path.Combine(_baseTestDataDirectory, "CertDecoded.txt")).FullName));
         CertificateHelperTests.CleanDateTimes(_outputBox.Text).Should().Be(expectResult);
+    }
+
+    [Fact]
+    public async Task ReadCertificateBundleFromText()
+    {
+        string firstCertificate = File.ReadAllText(TestDataProvider.GetFile(Path.Combine(_baseTestDataDirectory, "PemCertPublic.txt")).FullName);
+        string secondCertificate = File.ReadAllText(TestDataProvider.GetFile(Path.Combine(_baseTestDataDirectory, "PemCertPublicWithExtensions.txt")).FullName);
+
+        _inputBox.Text(string.Concat(firstCertificate, Environment.NewLine, secondCertificate));
+
+        await _tool.WorkTask;
+
+        _outputBox.Text.Should().Contain("27C9D3678BC89528786CEC0642454A3971E4FF23");
+        _outputBox.Text.Should().Contain("0A2D679783C5DB71139A0EEB3479D4F7D5C76E79");
+        Regex.Matches(_outputBox.Text, @"\[Subject\]").Count.Should().Be(2);
     }
 
     [Fact]

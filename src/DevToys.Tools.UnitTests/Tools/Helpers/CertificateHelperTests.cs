@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using DevToys.Tools.Helpers;
 using DevToys.Tools.Tools.EncodersDecoders.Certificate;
 
@@ -63,6 +64,60 @@ public class CertificateHelperTests
         // Cannot populate these vars via DataRow because https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0182?f1url=%3FappId%3Droslyn%26k%3Dk(CS0182)
         DecodeCertificate("PfxWithPassword.pfx", "wrong password!", false, CertificateDecoder.InvalidPasswordError);
         DecodeCertificate("CertificateRequest.txt", null, false, CertificateDecoder.UnsupportedFormatError);
+    }
+
+    [Fact]
+    public void DecodeCertificateBundleShouldDecodeAllCertificates()
+    {
+        string firstCertificate = File.ReadAllText(TestDataProvider.GetFile(Path.Combine(baseTestDataDirectory, "PemCertPublic.txt")).FullName);
+        string secondCertificate = File.ReadAllText(TestDataProvider.GetFile(Path.Combine(baseTestDataDirectory, "PemCertPublicWithExtensions.txt")).FullName);
+        string bundle = string.Concat(firstCertificate, Environment.NewLine, secondCertificate);
+
+        CertificateHelper.TryDecodeCertificate(new MockILogger(), firstCertificate, null, out string firstDecoded).Should().BeTrue();
+        CertificateHelper.TryDecodeCertificate(new MockILogger(), secondCertificate, null, out string secondDecoded).Should().BeTrue();
+
+        bool result = CertificateHelper.TryDecodeCertificate(new MockILogger(), bundle, null, out string bundleDecoded);
+        result.Should().BeTrue();
+
+        string expected = string.Concat(
+            firstDecoded,
+            Environment.NewLine,
+            Environment.NewLine,
+            "----------------------------------------------------------------",
+            Environment.NewLine,
+            Environment.NewLine,
+            secondDecoded);
+
+        bundleDecoded.Should().Be(expected);
+        Regex.Matches(bundleDecoded, @"\[Subject\]").Count.Should().Be(2);
+        bundleDecoded.Should().Contain("27C9D3678BC89528786CEC0642454A3971E4FF23");
+        bundleDecoded.Should().Contain("0A2D679783C5DB71139A0EEB3479D4F7D5C76E79");
+    }
+
+    [Fact]
+    public void DecodeCertificateBundleWithPrivateKeyShouldSkipNonCertificateBlocks()
+    {
+        string firstPem = File.ReadAllText(TestDataProvider.GetFile(Path.Combine(baseTestDataDirectory, "PemCertWithPrivateKeyWithExtensions.txt")).FullName);
+        string secondPem = File.ReadAllText(TestDataProvider.GetFile(Path.Combine(baseTestDataDirectory, "PemCertPublic.txt")).FullName);
+        string bundle = string.Concat(firstPem, Environment.NewLine, secondPem);
+
+        bool result = CertificateHelper.TryDecodeCertificate(new MockILogger(), bundle, null, out string decoded);
+        result.Should().BeTrue();
+
+        decoded.Should().Contain("41D8D90FE633CFF63CED9E4A53889C0133AEF106");
+        decoded.Should().Contain("27C9D3678BC89528786CEC0642454A3971E4FF23");
+        Regex.Matches(decoded, @"\[Subject\]").Count.Should().Be(2);
+    }
+
+    [Fact]
+    public void DecodeCertificateBundleWithInvalidCertificateShouldFail()
+    {
+        string validPem = File.ReadAllText(TestDataProvider.GetFile(Path.Combine(baseTestDataDirectory, "PemCertPublic.txt")).FullName);
+        string bundle = string.Concat(validPem, Environment.NewLine, "-----BEGIN CERTIFICATE-----", Environment.NewLine, "AAAA", Environment.NewLine, "-----END CERTIFICATE-----", Environment.NewLine);
+
+        bool result = CertificateHelper.TryDecodeCertificate(new MockILogger(), bundle, null, out string decoded);
+        result.Should().BeFalse();
+        decoded.Should().Be(CertificateDecoder.UnsupportedFormatError);
     }
 
     private static void DecodeCertificate(string inputFile, string password, bool successfullyDecoded, string expectedResultFile)
