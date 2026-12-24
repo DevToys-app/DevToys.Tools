@@ -123,6 +123,9 @@
   <data name="Configuration" xml:space="preserve">
     <value>Configuration</value>
   </data>
+  <data name="CopyAsPatch" xml:space="preserve">
+    <value>Copy as patch</value>
+  </data>
   <data name="Description" xml:space="preserve">
     <value>Compare two texts</value>
   </data>

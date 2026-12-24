@@ -79,6 +79,15 @@ namespace DevToys.Tools.Tools.Text.Compare {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Copy as patch.
+        /// </summary>
+        internal static string CopyAsPatch {
+            get {
+                return ResourceManager.GetString("CopyAsPatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Compare two texts.
         /// </summary>
         internal static string Description {
