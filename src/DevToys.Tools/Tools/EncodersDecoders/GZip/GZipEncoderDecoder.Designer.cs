@@ -133,6 +133,15 @@ namespace DevToys.Tools.Tools.EncodersDecoders.GZip {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Uncompressed: {0} B, Compressed: {1} B.
+        /// </summary>
+        internal static string CompressionSizes {
+            get {
+                return ResourceManager.GetString("CompressionSizes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Configuration.
         /// </summary>
         internal static string ConfigurationTitle {

@@ -1,4 +1,5 @@
-﻿using DevToys.Tools.Helpers;
+﻿using System.Text;
+using DevToys.Tools.Helpers;
 
 namespace DevToys.Tools.UnitTests.Tools.Helpers;
 
@@ -84,5 +85,57 @@ public class GZipHelperTests
             .decompressedData
             .Should()
             .Be(expectedResult);
+    }
+
+    [Fact]
+    internal async Task CompressReportsUncompressedAndCompressedSizes()
+    {
+        const string input = "Hello World! é)à";
+
+        var result = await GZipHelper.CompressGZipDataAsync(
+            input,
+            new MockILogger(),
+            CancellationToken.None);
+
+        int expectedUncompressedSize = Encoding.UTF8.GetByteCount(input);
+        int expectedCompressedSize = Convert.FromBase64String(result.compressedData).Length;
+
+        result.uncompressedSize.Should().Be(expectedUncompressedSize);
+        result.compressedSize.Should().Be(expectedCompressedSize);
+        result.compressionPercentage.Should().Be((double)(expectedUncompressedSize - expectedCompressedSize) / expectedUncompressedSize * 100);
+    }
+
+    [Fact]
+    internal async Task DecompressReportsUncompressedAndCompressedSizes()
+    {
+        const string compressedData = "H4sIAAAAAAAAE/NIzcnJVwjPL8pJUVQ4vFLz8AIAeJm72xIAAAA=";
+        const string expectedResult = "Hello World! é)à";
+
+        var result = await GZipHelper.DecompressGZipDataAsync(
+            compressedData,
+            new MockILogger(),
+            CancellationToken.None);
+
+        int expectedUncompressedSize = Encoding.UTF8.GetByteCount(expectedResult);
+        int expectedCompressedSize = Convert.FromBase64String(compressedData).Length;
+
+        result.decompressedData.Should().Be(expectedResult);
+        result.uncompressedSize.Should().Be(expectedUncompressedSize);
+        result.compressedSize.Should().Be(expectedCompressedSize);
+        result.compressionPercentage.Should().Be((double)(expectedUncompressedSize - expectedCompressedSize) / expectedUncompressedSize * 100);
+    }
+
+    [Fact]
+    internal async Task InvalidGZipDataReportsZeroSizes()
+    {
+        var result = await GZipHelper.DecompressGZipDataAsync(
+            "Hello",
+            new MockILogger(),
+            CancellationToken.None);
+
+        result.decompressedData.Should().Be("<Invalid GZip data>");
+        result.uncompressedSize.Should().Be(0);
+        result.compressedSize.Should().Be(0);
+        result.compressionPercentage.Should().Be(0);
     }
 }

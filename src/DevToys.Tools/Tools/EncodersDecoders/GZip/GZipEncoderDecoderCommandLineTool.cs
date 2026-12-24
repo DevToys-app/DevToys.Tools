@@ -27,7 +27,7 @@ internal sealed class GZipEncoderDecoderCommandLineTool : ICommandLineTool
 
     public async ValueTask<int> InvokeAsync(ILogger logger, CancellationToken cancellationToken)
     {
-        (string data, double differencePercentage) conversionResult
+        (string data, int uncompressedSize, int compressedSize, double differencePercentage) conversionResult
             = await GZipHelper.CompressOrDecompressAsync(
                 Input,
                 CompressionMode,
