@@ -8,7 +8,7 @@ namespace DevToys.Tools.Helpers;
 
 internal static partial class StringHelper
 {
-    [GeneratedRegex(@"\\[nrtfb\\""]")]
+    [GeneratedRegex(@"\\[abefnrtv\\""'?]|\\x[0-9A-Fa-f]{1,2}|\\[0-7]{1,3}")]
     private static partial Regex EscapeCharactersRegex();
 
     internal static bool HasEscapeCharacters(string text)
@@ -61,6 +61,21 @@ internal static partial class StringHelper
                 {
                     jumpLength = 1;
                     replacementString = "\\f";
+                }
+                else if (TextMatchAtIndex(data, "\a", i))
+                {
+                    jumpLength = 1;
+                    replacementString = "\\a";
+                }
+                else if (TextMatchAtIndex(data, "\v", i))
+                {
+                    jumpLength = 1;
+                    replacementString = "\\v";
+                }
+                else if (TextMatchAtIndex(data, "\u001B", i))
+                {
+                    jumpLength = 1;
+                    replacementString = "\\e";
                 }
                 else if (TextMatchAtIndex(data, "\"", i))
                 {
@@ -140,6 +155,31 @@ internal static partial class StringHelper
                     jumpLength = 2;
                     replacementString = "\f";
                 }
+                else if (TextMatchAtIndex(data, "\\a", i))
+                {
+                    jumpLength = 2;
+                    replacementString = "\a";
+                }
+                else if (TextMatchAtIndex(data, "\\v", i))
+                {
+                    jumpLength = 2;
+                    replacementString = "\v";
+                }
+                else if (TextMatchAtIndex(data, "\\e", i))
+                {
+                    jumpLength = 2;
+                    replacementString = "\u001B";
+                }
+                else if (TextMatchAtIndex(data, "\\'", i))
+                {
+                    jumpLength = 2;
+                    replacementString = "'";
+                }
+                else if (TextMatchAtIndex(data, "\\?", i))
+                {
+                    jumpLength = 2;
+                    replacementString = "?";
+                }
                 else if (TextMatchAtIndex(data, "\\\"", i))
                 {
                     jumpLength = 2;
@@ -149,6 +189,16 @@ internal static partial class StringHelper
                 {
                     jumpLength = 2;
                     replacementString = "\\";
+                }
+                else if (TryUnescapeHexEscape(data, i, out string hexReplacement, out int hexJumpLength))
+                {
+                    jumpLength = hexJumpLength;
+                    replacementString = hexReplacement;
+                }
+                else if (TryUnescapeOctalEscape(data, i, out string octalReplacement, out int octalJumpLength))
+                {
+                    jumpLength = octalJumpLength;
+                    replacementString = octalReplacement;
                 }
 
                 if (!string.IsNullOrEmpty(replacementString) && jumpLength > 0)
@@ -170,6 +220,101 @@ internal static partial class StringHelper
         }
 
         return new(decoded.ToString(), hasSucceeded: true);
+    }
+
+    private static bool TryUnescapeHexEscape(string data, int index, out string replacement, out int jumpLength)
+    {
+        replacement = string.Empty;
+        jumpLength = 0;
+
+        // C-style hexadecimal escape sequence: \x followed by one or two hexadecimal digits.
+        if (index + 1 >= data.Length || data[index] != '\\' || data[index + 1] != 'x')
+        {
+            return false;
+        }
+
+        int value = 0;
+        int digitCount = 0;
+        int cursor = index + 2;
+        while (cursor < data.Length && digitCount < 2)
+        {
+            int digit = GetHexDigitValue(data[cursor]);
+            if (digit < 0)
+            {
+                break;
+            }
+
+            value = (value * 16) + digit;
+            digitCount++;
+            cursor++;
+        }
+
+        if (digitCount == 0)
+        {
+            return false;
+        }
+
+        replacement = ((char)value).ToString();
+        jumpLength = 2 + digitCount;
+        return true;
+    }
+
+    private static bool TryUnescapeOctalEscape(string data, int index, out string replacement, out int jumpLength)
+    {
+        replacement = string.Empty;
+        jumpLength = 0;
+
+        // C-style octal escape sequence: \ followed by one to three octal digits.
+        // Stop consuming digits before the value would exceed the range of a byte.
+        if (index + 1 >= data.Length || data[index] != '\\')
+        {
+            return false;
+        }
+
+        int value = 0;
+        int digitCount = 0;
+        int cursor = index + 1;
+        while (cursor < data.Length && digitCount < 3 && data[cursor] >= '0' && data[cursor] <= '7')
+        {
+            int nextValue = (value * 8) + (data[cursor] - '0');
+            if (nextValue > 0xFF)
+            {
+                break;
+            }
+
+            value = nextValue;
+            digitCount++;
+            cursor++;
+        }
+
+        if (digitCount == 0)
+        {
+            return false;
+        }
+
+        replacement = ((char)value).ToString();
+        jumpLength = 1 + digitCount;
+        return true;
+    }
+
+    private static int GetHexDigitValue(char c)
+    {
+        if (c >= '0' && c <= '9')
+        {
+            return c - '0';
+        }
+
+        if (c >= 'a' && c <= 'f')
+        {
+            return c - 'a' + 10;
+        }
+
+        if (c >= 'A' && c <= 'F')
+        {
+            return c - 'A' + 10;
+        }
+
+        return -1;
     }
 
     internal static string SortLinesAlphabetically(string text, EndOfLineSequence endOfLineSequence)
