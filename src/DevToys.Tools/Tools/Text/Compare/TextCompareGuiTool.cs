@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using DevToys.Tools.Helpers;
+using Microsoft.Extensions.Logging;
 
 namespace DevToys.Tools.Tools.Text.Compare;
 
@@ -38,13 +39,18 @@ internal sealed class TextCompareGuiTool : IGuiTool
 
     private readonly ILogger _logger;
     private readonly ISettingsProvider _settingsProvider;
+    private readonly IClipboard _clipboard;
     private readonly IUIDiffTextInput _diffTextInput = DiffTextInput("text-compare-diff-text-input");
 
+    private string _originalText = string.Empty;
+    private string _modifiedText = string.Empty;
+
     [ImportingConstructor]
-    public TextCompareGuiTool(ISettingsProvider settingsProvider)
+    public TextCompareGuiTool(ISettingsProvider settingsProvider, IClipboard clipboard)
     {
         _logger = this.Log();
         _settingsProvider = settingsProvider;
+        _clipboard = clipboard;
 
         if (_settingsProvider.GetSetting(inline))
         {
@@ -84,7 +90,12 @@ internal sealed class TextCompareGuiTool : IGuiTool
                                 Setting("text-compare-inline-setting")
                                     .Icon("FluentSystemIcons", '\uEB59')
                                     .Title(TextCompare.InlineDifference)
-                                    .Handle(_settingsProvider, inline, OnInlineChanged))),
+                                    .Handle(_settingsProvider, inline, OnInlineChanged),
+
+                                Button("text-compare-copy-patch-button")
+                                    .Icon("FluentSystemIcons", '\uF32B')
+                                    .Text(TextCompare.CopyAsPatch)
+                                    .OnClick(OnCopyPatchButtonClickAsync))),
 
                     Cell(
                         GridRows.Text,
@@ -100,12 +111,12 @@ internal sealed class TextCompareGuiTool : IGuiTool
                                     .Vertical()
 
                                     .WithLeftPaneChild(
-                                        MultiLineTextInput()
+                                        MultiLineTextInput("text-compare-original-text-input")
                                             .Title(TextCompare.OriginalText)
                                             .OnTextChanged(OnOriginalTextChanged))
 
                                     .WithRightPaneChild(
-                                        MultiLineTextInput()
+                                        MultiLineTextInput("text-compare-modified-text-input")
                                             .Title(TextCompare.ModifiedText)
                                             .OnTextChanged(OnModifiedTextChanged)))
 
@@ -135,13 +146,26 @@ internal sealed class TextCompareGuiTool : IGuiTool
 
     private ValueTask OnOriginalTextChanged(string originalText)
     {
+        _originalText = originalText;
         _diffTextInput.OriginalText(originalText);
         return ValueTask.CompletedTask;
     }
 
     private ValueTask OnModifiedTextChanged(string modifiedText)
     {
+        _modifiedText = modifiedText;
         _diffTextInput.ModifiedText(modifiedText);
         return ValueTask.CompletedTask;
+    }
+
+    private async ValueTask OnCopyPatchButtonClickAsync()
+    {
+        string patch = UnifiedDiffHelper.CreatePatch(_originalText, _modifiedText);
+        if (patch.Length == 0)
+        {
+            return;
+        }
+
+        await _clipboard.SetClipboardTextAsync(patch);
     }
 }
