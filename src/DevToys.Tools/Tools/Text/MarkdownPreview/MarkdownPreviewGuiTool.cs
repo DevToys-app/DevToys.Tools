@@ -2,6 +2,7 @@
 using ColorCode.Styling;
 using DevToys.Tools.Models;
 using Markdig;
+using Markdig.Extensions.GenericAttributes;
 using Markdown.ColorCode;
 using Microsoft.Extensions.Logging;
 
@@ -163,19 +164,7 @@ internal sealed class MarkdownPreviewGuiTool : IGuiTool, IDisposable
         {
             await TaskSchedulerAwaiter.SwitchOffMainThreadAsync(cancellationToken);
 
-            StyleDictionary codeStyleDictionary = theme == MarkdownPreviewTheme.Dark
-                ? StyleDictionary.DefaultDark
-                : StyleDictionary.DefaultLight;
-
-            MarkdownPipeline pipeline
-                = new MarkdownPipelineBuilder()
-                    .UseEmojiAndSmiley()
-                    .UseSmartyPants()
-                    .UseAdvancedExtensions()
-                    .UseColorCode(styleDictionary: codeStyleDictionary)
-                    .EnableTrackTrivia()
-                    .UseYamlFrontMatter()
-                    .Build();
+            MarkdownPipeline pipeline = BuildPipeline(theme);
 
             string? htmlBody = Markdig.Markdown.ToHtml(markdown, pipeline);
 
@@ -186,6 +175,36 @@ internal sealed class MarkdownPreviewGuiTool : IGuiTool, IDisposable
 
             _webView.RenderHTML(htmlDocument);
         }
+    }
+
+    internal static MarkdownPipeline BuildPipeline(MarkdownPreviewTheme theme)
+    {
+        StyleDictionary codeStyleDictionary = theme == MarkdownPreviewTheme.Dark
+            ? StyleDictionary.DefaultDark
+            : StyleDictionary.DefaultLight;
+
+        MarkdownPipelineBuilder builder
+            = new MarkdownPipelineBuilder()
+                .UseEmojiAndSmiley()
+                .UseSmartyPants()
+                .UseAdvancedExtensions()
+                .UseColorCode(styleDictionary: codeStyleDictionary)
+                .EnableTrackTrivia()
+                .UseYamlFrontMatter();
+
+        // UseAdvancedExtensions() enables Markdig's GenericAttributes extension, which treats
+        // text like "{#id}", "{.class}" or "{id}" as HTML attributes. GitHub Flavored Markdown
+        // does not support that syntax, and it truncates regular content such as headings
+        // containing "{id}" (e.g. "## `GET api/things/{id}`"). Remove it to match GitHub.
+        for (int i = builder.Extensions.Count - 1; i >= 0; i--)
+        {
+            if (builder.Extensions[i] is GenericAttributesExtension)
+            {
+                builder.Extensions.RemoveAt(i);
+            }
+        }
+
+        return builder.Build();
     }
 
     private static string ReadEmbeddedResource(string name)
