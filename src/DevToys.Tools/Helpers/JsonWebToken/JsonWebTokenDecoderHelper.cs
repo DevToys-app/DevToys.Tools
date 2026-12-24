@@ -56,9 +56,8 @@ internal static class JsonWebTokenDecoderHelper
             JsonWebTokenHandler handler = new();
             JsonWebToken jsonWebToken = handler.ReadJsonWebToken(tokenParameters.Token);
 
-            string decodedHeader = Base64Helper.FromBase64ToText(
+            string decodedHeader = DecodeBase64UrlText(
                            jsonWebToken.EncodedHeader,
-                           Base64Encoding.Utf8,
                            logger,
                            cancellationToken);
             ResultInfo<string> headerResult = await JsonHelper.FormatAsync(
@@ -73,9 +72,8 @@ internal static class JsonWebTokenDecoderHelper
             }
             tokenResult.Header = headerResult.Data;
 
-            string decodedpayload = Base64Helper.FromBase64ToText(
+            string decodedpayload = DecodeBase64UrlText(
                 jsonWebToken.EncodedPayload,
-                Base64Encoding.Utf8,
                 logger,
                 cancellationToken);
             ResultInfo<string> payloadResult = await JsonHelper.FormatAsync(
@@ -192,6 +190,23 @@ internal static class JsonWebTokenDecoderHelper
         {
             return new ResultInfo<JsonWebTokenResult, ResultInfoSeverity>(exception.Message, ResultInfoSeverity.Error);
         }
+    }
+
+    /// <summary>
+    /// Decodes a Base64Url encoded token segment (RFC 7515) to text.
+    /// Token segments use the Base64Url alphabet ('-' and '_') without padding, while <see cref="Base64Helper.FromBase64ToText"/>
+    /// only accepts the standard Base64 alphabet. This method converts the Base64Url characters back to standard Base64 characters
+    /// before decoding, so segments containing '-' or '_' are not reported as invalid.
+    /// </summary>
+    private static string DecodeBase64UrlText(string? data, ILogger logger, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(data))
+        {
+            return string.Empty;
+        }
+
+        string base64Data = data!.Replace('-', '+').Replace('_', '/');
+        return Base64Helper.FromBase64ToText(base64Data, Base64Encoding.Utf8, logger, cancellationToken);
     }
 
     private static List<JsonWebTokenClaim> ProcessClaims(ReadOnlySpan<char> data, IEnumerable<Claim> claims)
