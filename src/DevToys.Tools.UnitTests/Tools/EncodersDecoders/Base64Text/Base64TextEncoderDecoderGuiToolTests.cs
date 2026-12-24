@@ -105,4 +105,16 @@ public sealed class Base64TextEncoderDecoderGuiToolTests : TestBase
         }
         await EncodeUtf8();
     }
+
+    [Fact]
+    public async Task DecodeLineWrappedBase64()
+    {
+        var conversionMode = (IUISwitch)_toolView.GetChildElementById("base64-text-conversion-mode-switch");
+        conversionMode.Off(); // Switch to Decode
+
+        _inputBox.Text($"SGVsbG8g{Environment.NewLine}V29ybGQh{Environment.NewLine}");
+        await _tool.WorkTask;
+
+        _outputBox.Text.Should().Be("Hello World!");
+    }
 }

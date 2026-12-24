@@ -14,7 +14,7 @@ internal static partial class Base64Helper
             return false;
         }
 
-        data = data!.Trim();
+        data = RemoveWhiteSpaces(data!);
 
         if (data.Length % 4 != 0)
         {
@@ -109,7 +109,11 @@ internal static partial class Base64Helper
             return string.Empty;
         }
 
-        int remainder = data!.Length % 4;
+        // Base64 text is frequently line-wrapped (e.g. at 64 or 76 columns) or copied with a trailing line break.
+        // White spaces are not part of the Base64 alphabet, so ignore them before computing the padding.
+        data = RemoveWhiteSpaces(data!);
+
+        int remainder = data.Length % 4;
         if (remainder > 0)
         {
             int padding = 4 - remainder;
@@ -153,6 +157,20 @@ internal static partial class Base64Helper
         }
 
         return decoded;
+    }
+
+    private static string RemoveWhiteSpaces(string data)
+    {
+        var builder = new StringBuilder(data.Length);
+        foreach (char character in data)
+        {
+            if (!char.IsWhiteSpace(character))
+            {
+                builder.Append(character);
+            }
+        }
+
+        return builder.ToString();
     }
 
     private static Encoding GetEncoder(Base64Encoding encoding)
