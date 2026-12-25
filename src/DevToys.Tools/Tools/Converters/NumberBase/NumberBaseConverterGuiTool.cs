@@ -37,7 +37,7 @@ internal sealed class NumberBaseConverterGuiTool : IGuiTool
     private readonly ILogger _logger;
     private readonly ISettingsProvider _settingsProvider;
     private readonly IUIStack _modeContainer = Stack();
-    private readonly IUIInfoBar _infoBar = InfoBar();
+    private readonly IUIInfoBar _infoBar = InfoBar("number-base-info-bar");
     private readonly Lazy<INumberBaseConverterGuiToolMode> _basicMode;
     private readonly Lazy<INumberBaseConverterGuiToolMode> _advancedMode;
 
@@ -69,14 +69,14 @@ internal sealed class NumberBaseConverterGuiTool : IGuiTool
                         .WithChildren(
 
                             Label().Text(NumberBaseConverter.Configuration),
-                            Setting()
+                            Setting("number-base-format-setting")
                                 .Icon("FluentSystemIcons", '\uF7B2')
                                 .Title(NumberBaseConverter.Format)
                                 .Handle(
                                     _settingsProvider,
                                     formatted,
                                     OnFormatOptionChanged),
-                            Setting()
+                            Setting("number-base-advanced-mode-setting")
                                 .Icon("FluentSystemIcons", '\uF1EE')
                                 .Title(NumberBaseConverter.AdvancedMode)
                                 .Handle(
