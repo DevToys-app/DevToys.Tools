@@ -7,12 +7,12 @@ internal sealed class NumberBaseConverterGuiToolAdvancedMode : INumberBaseConver
 {
     private readonly ISettingsProvider _settingsProvider;
     private readonly Action<string> _onErrorCallback;
-    private readonly IUISelectDropDownList _inputDictionarySelectDropDownList = SelectDropDownList();
-    private readonly IUISelectDropDownList _outputDictionarySelectDropDownList = SelectDropDownList();
-    private readonly IUISingleLineTextInput _inputCustomFormat = SingleLineTextInput();
-    private readonly IUISingleLineTextInput _outputCustomFormat = SingleLineTextInput();
-    private readonly IUISingleLineTextInput _inputText = SingleLineTextInput();
-    private readonly IUISingleLineTextInput _outputText = SingleLineTextInput();
+    private readonly IUISelectDropDownList _inputDictionarySelectDropDownList = SelectDropDownList("number-base-input-dictionary-select");
+    private readonly IUISelectDropDownList _outputDictionarySelectDropDownList = SelectDropDownList("number-base-output-dictionary-select");
+    private readonly IUISingleLineTextInput _inputCustomFormat = SingleLineTextInput("number-base-input-custom-format");
+    private readonly IUISingleLineTextInput _outputCustomFormat = SingleLineTextInput("number-base-output-custom-format");
+    private readonly IUISingleLineTextInput _inputText = SingleLineTextInput("number-base-input-text");
+    private readonly IUISingleLineTextInput _outputText = SingleLineTextInput("number-base-output-text");
 
     private readonly bool _ignoreInputChanges;
 
@@ -195,6 +195,9 @@ internal sealed class NumberBaseConverterGuiToolAdvancedMode : INumberBaseConver
                 Item(RFC4648Base32ExtendedHex.Instance.DisplayName, RFC4648Base32ExtendedHex.Instance),
                 Item(RFC4648Base64.Instance.DisplayName, RFC4648Base64.Instance),
                 Item(RFC4648Base64UrlEncode.Instance.DisplayName, RFC4648Base64UrlEncode.Instance),
+                Item(UnsignedBinary.Instance.DisplayName, UnsignedBinary.Instance),
+                Item(UnsignedOctal.Instance.DisplayName, UnsignedOctal.Instance),
+                Item(UnsignedDecimal.Instance.DisplayName, UnsignedDecimal.Instance),
                 Item(NumberBaseConverter.CustomFormat, null))
             .OnItemSelected((_) => onSelectedItemChanged())
             .Select(0);
