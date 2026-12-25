@@ -37,6 +37,12 @@ internal sealed class ImageConverterCommandLineTool : ICommandLineTool
         DescriptionResourceName = nameof(ImageConverter.OutputDirectoryOptionDescription))]
     internal OneOf<DirectoryInfo, FileInfo>? Output { get; set; }
 
+    [CommandLineOption(
+        Name = "quality",
+        Alias = "q",
+        DescriptionResourceName = nameof(ImageConverter.QualityOptionDescription))]
+    internal int Quality { get; set; } = ImageHelper.DefaultQuality;
+
     public async ValueTask<int> InvokeAsync(ILogger logger, CancellationToken cancellationToken)
     {
         try
@@ -121,6 +127,6 @@ internal sealed class ImageConverterCommandLineTool : ICommandLineTool
         using Image<Rgba32> originalImage = await ImageHelper.LoadImageFromFileAsync(fileToConvert, cancellationToken);
 
         using FileStream outputFileStream = File.Create(outputFile.FullName);
-        await ImageHelper.SaveAsync(outputFileStream, originalImage, Format, cancellationToken);
+        await ImageHelper.SaveAsync(outputFileStream, originalImage, Format, cancellationToken, Quality);
     }
 }

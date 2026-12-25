@@ -154,6 +154,15 @@
   <data name="OutputDirectoryOptionDescription" xml:space="preserve">
     <value>Directory where the result should be saved, or a single file path, if the input is also a single file path.</value>
   </data>
+  <data name="QualityDescription" xml:space="preserve">
+    <value>Quality of JPEG and WebP output, from 1 (smallest file) to 100 (best quality). Lossless formats ignore this setting.</value>
+  </data>
+  <data name="QualityOptionDescription" xml:space="preserve">
+    <value>Quality of JPEG and WebP output, from 1 (smallest file) to 100 (best quality). Defaults to 75.</value>
+  </data>
+  <data name="QualityTitle" xml:space="preserve">
+    <value>Output quality</value>
+  </data>
   <data name="SaveAll" xml:space="preserve">
     <value>Save all</value>
   </data>

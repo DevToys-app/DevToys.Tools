@@ -74,12 +74,12 @@ internal sealed class ImageConverterTaskItemGui : IUIListItem, IDisposable
         InputFile.Dispose();
     }
 
-    internal async Task SaveAsync(string filePath, ImageConverterSupportedFormat format)
+    internal async Task SaveAsync(string filePath, ImageConverterSupportedFormat format, int? quality = null)
     {
         using Image<Rgba32> originalImage = await ImageHelper.LoadImageFromFileAsync(InputFile, _cancellationTokenSource.Token);
 
         using FileStream outputFileStream = File.Create(filePath);
-        await ImageHelper.SaveAsync(outputFileStream, originalImage, format, _cancellationTokenSource.Token);
+        await ImageHelper.SaveAsync(outputFileStream, originalImage, format, _cancellationTokenSource.Token, quality);
     }
 
     private async ValueTask OnSaveAsAsync()
@@ -91,7 +91,7 @@ internal sealed class ImageConverterTaskItemGui : IUIListItem, IDisposable
         using Stream? outputFileStream = await _fileStorage.PickSaveFileAsync(_imageConverterGuiTool.UserSelectedImageFormat.ToString());
         if (outputFileStream is not null)
         {
-            await ImageHelper.SaveAsync(outputFileStream, originalImage, _imageConverterGuiTool.UserSelectedImageFormat, _cancellationTokenSource.Token);
+            await ImageHelper.SaveAsync(outputFileStream, originalImage, _imageConverterGuiTool.UserSelectedImageFormat, _cancellationTokenSource.Token, _imageConverterGuiTool.UserSelectedImageQuality);
         }
     }
 

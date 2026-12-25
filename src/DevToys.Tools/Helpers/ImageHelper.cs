@@ -14,18 +14,36 @@ namespace DevToys.Tools.Helpers;
 
 internal static class ImageHelper
 {
-    internal static Task SaveAsync(Stream destinationStream, Image<Rgba32> image, ImageConverterSupportedFormat format, CancellationToken cancellationToken)
+    internal const int MinQuality = 1;
+    internal const int MaxQuality = 100;
+    internal const int DefaultQuality = 75;
+
+    internal static int NormalizeQuality(int? quality)
+        => quality is null ? DefaultQuality : Math.Clamp(quality.Value, MinQuality, MaxQuality);
+
+    internal static Task SaveAsync(Stream destinationStream, Image<Rgba32> image, ImageConverterSupportedFormat format, CancellationToken cancellationToken, int? quality = null)
     {
+        if (format is ImageConverterSupportedFormat.JPEG or ImageConverterSupportedFormat.WEBP)
+        {
+            // Both encoders default to a quality of 75. Values outside 1..100 are clamped.
+            int normalizedQuality = NormalizeQuality(quality);
+
+            IImageEncoder encoder
+                = format is ImageConverterSupportedFormat.JPEG
+                    ? new JpegEncoder { Quality = normalizedQuality }
+                    : new WebpEncoder { FileFormat = WebpFileFormatType.Lossy, Quality = normalizedQuality };
+
+            return image.SaveAsync(destinationStream, encoder, cancellationToken);
+        }
+
         IImageFormat? imageFormat
             = format switch
             {
                 ImageConverterSupportedFormat.BMP => BmpFormat.Instance,
-                ImageConverterSupportedFormat.JPEG => JpegFormat.Instance,
                 ImageConverterSupportedFormat.PBM => PbmFormat.Instance,
                 ImageConverterSupportedFormat.PNG => PngFormat.Instance,
                 ImageConverterSupportedFormat.TGA => TgaFormat.Instance,
                 ImageConverterSupportedFormat.TIFF => TiffFormat.Instance,
-                ImageConverterSupportedFormat.WEBP => WebpFormat.Instance,
                 _ => null,
             };
 
