@@ -108,4 +108,16 @@ public class XmlFormatterGuiToolTests : TestBase
         await _tool.WorkTask;
         _outputTextArea.Text.Should().Be("<root>\r\n  <xml test=\"true\" />\r\n</root>".Replace("\r\n", Environment.NewLine));
     }
+    [Fact(DisplayName = "Format xml with undeclared namespace prefixes should return formatted xml")]
+    public async Task FormatXmlWithUndeclaredNamespacePrefixesShouldReturnFormattedXml()
+    {
+        _inputTextArea.Text("<act:accountingItem><act:id>158743</act:id><act:source>test</act:source></act:accountingItem>");
+
+        await _tool.WorkTask;
+        _outputTextArea.Text.Should().Be(
+            ("<act:accountingItem>\r\n"
+            + "  <act:id>158743</act:id>\r\n"
+            + "  <act:source>test</act:source>\r\n"
+            + "</act:accountingItem>").Replace("\r\n", Environment.NewLine));
+    }
 }
