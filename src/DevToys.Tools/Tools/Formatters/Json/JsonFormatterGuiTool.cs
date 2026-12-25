@@ -32,6 +32,12 @@ internal sealed partial class JsonFormatterGuiTool : IGuiTool, IDisposable
     private static readonly SettingDefinition<bool> sortProperties
         = new(name: $"{nameof(JsonFormatterGuiTool)}.{nameof(sortProperties)}", defaultValue: false);
 
+    /// <summary>
+    /// Whether an invalid JSON input should be repaired before being formatted.
+    /// </summary>
+    private static readonly SettingDefinition<bool> repairInvalidJson
+        = new(name: $"{nameof(JsonFormatterGuiTool)}.{nameof(repairInvalidJson)}", defaultValue: false);
+
     private enum GridColumn
     {
         Content
@@ -99,6 +105,14 @@ internal sealed partial class JsonFormatterGuiTool : IGuiTool, IDisposable
                             _settingsProvider,
                             sortProperties,
                             OnSettingChanged
+                        ),
+                        Setting("json-text-repair-setting")
+                        .Icon("FluentSystemIcons", '\uEE86')
+                        .Title(JsonFormatter.RepairInvalidJson)
+                        .Handle(
+                            _settingsProvider,
+                            repairInvalidJson,
+                            OnSettingChanged
                         )
                     )
                 ),
@@ -160,10 +174,10 @@ internal sealed partial class JsonFormatterGuiTool : IGuiTool, IDisposable
         _cancellationTokenSource?.Dispose();
         _cancellationTokenSource = new CancellationTokenSource();
 
-        WorkTask = FormatAsync(text, _settingsProvider.GetSetting(indentationMode), _settingsProvider.GetSetting(sortProperties), _cancellationTokenSource.Token);
+        WorkTask = FormatAsync(text, _settingsProvider.GetSetting(indentationMode), _settingsProvider.GetSetting(sortProperties), _settingsProvider.GetSetting(repairInvalidJson), _cancellationTokenSource.Token);
     }
 
-    private async Task FormatAsync(string input, Indentation indentationSetting, bool sortPropertiesSetting, CancellationToken cancellationToken)
+    private async Task FormatAsync(string input, Indentation indentationSetting, bool sortPropertiesSetting, bool repairInvalidJsonSetting, CancellationToken cancellationToken)
     {
         using (await _semaphore.WaitAsync(cancellationToken))
         {
@@ -175,6 +189,24 @@ internal sealed partial class JsonFormatterGuiTool : IGuiTool, IDisposable
                 sortPropertiesSetting,
                 _logger,
                 cancellationToken);
+
+            if (!formatResult.HasSucceeded
+                && repairInvalidJsonSetting
+                && !string.IsNullOrWhiteSpace(input)
+                && JsonRepairHelper.TryRepair(input, out string? repairedJson))
+            {
+                ResultInfo<string> repairedResult = await JsonHelper.FormatAsync(
+                    repairedJson,
+                    indentationSetting,
+                    sortPropertiesSetting,
+                    _logger,
+                    cancellationToken);
+
+                if (repairedResult.HasSucceeded)
+                {
+                    formatResult = repairedResult;
+                }
+            }
 
             _outputTextArea.Text(formatResult.Data!);
         }

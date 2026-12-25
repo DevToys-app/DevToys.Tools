@@ -196,6 +196,15 @@ namespace DevToys.Tools.Tools.Formatters.Json {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Repair invalid JSON.
+        /// </summary>
+        internal static string RepairInvalidJson {
+            get {
+                return ResourceManager.GetString("RepairInvalidJson", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to sort order alphabetize.
         /// </summary>
         internal static string SearchKeywords {
