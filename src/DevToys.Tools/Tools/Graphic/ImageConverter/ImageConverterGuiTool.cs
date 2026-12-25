@@ -1,4 +1,5 @@
 ﻿using System.Collections.Specialized;
+using DevToys.Tools.Helpers;
 using DevToys.Tools.Models;
 using DevToys.Tools.SmartDetection;
 using Microsoft.Extensions.Logging;
@@ -32,12 +33,21 @@ internal sealed class ImageConverterGuiTool : IGuiTool, IDisposable
             name: $"{nameof(ImageConverterGuiTool)}.{nameof(targetImageFormat)}",
             defaultValue: ImageConverterSupportedFormat.PNG);
 
+    /// <summary>
+    /// The quality of the converted image when the target format is lossy (JPEG or WebP), from 1 to 100.
+    /// </summary>
+    private static readonly SettingDefinition<int> targetImageQuality
+        = new(
+            name: $"{nameof(ImageConverterGuiTool)}.{nameof(targetImageQuality)}",
+            defaultValue: ImageHelper.DefaultQuality);
+
     private readonly ILogger _logger;
     private readonly ISettingsProvider _settingsProvider;
     private readonly IFileStorage _fileStorage;
     private readonly IUIList _itemList = List("image-converter-task-list");
     private readonly IUIButton _saveAllButton = Button("image-converter-save-all-button");
     private readonly IUIButton _deleteAllButton = Button("image-converter-delete-all-button");
+    private readonly IUISetting _qualitySetting = Setting("image-converter-quality-setting");
 
     [ImportingConstructor]
     public ImageConverterGuiTool(ISettingsProvider settingsProvider, IFileStorage fileStorage)
@@ -46,10 +56,14 @@ internal sealed class ImageConverterGuiTool : IGuiTool, IDisposable
         _settingsProvider = settingsProvider;
         _fileStorage = fileStorage;
 
+        ConfigureQualityUI(_settingsProvider.GetSetting(targetImageFormat));
+
         _itemList.Items.CollectionChanged += OnItemListItemsChanged;
     }
 
     internal ImageConverterSupportedFormat UserSelectedImageFormat => _settingsProvider.GetSetting(targetImageFormat);
+
+    internal int UserSelectedImageQuality => ImageHelper.NormalizeQuality(_settingsProvider.GetSetting(targetImageQuality));
 
     internal IUIList ItemList => _itemList;
 
@@ -77,7 +91,7 @@ internal sealed class ImageConverterGuiTool : IGuiTool, IDisposable
                                 .Handle(
                                     _settingsProvider,
                                     targetImageFormat,
-                                    onOptionSelected: null,
+                                    onOptionSelected: OnTargetImageFormatChanged,
                                     Item(ImageConverterSupportedFormat.BMP),
                                     Item(ImageConverterSupportedFormat.JPEG),
                                     Item(ImageConverterSupportedFormat.PBM),
@@ -85,6 +99,18 @@ internal sealed class ImageConverterGuiTool : IGuiTool, IDisposable
                                     Item(ImageConverterSupportedFormat.TGA),
                                     Item(ImageConverterSupportedFormat.TIFF),
                                     Item(ImageConverterSupportedFormat.WEBP))),
+
+                            _qualitySetting
+                                .Icon("FluentSystemIcons", '\uF18D')
+                                .Title(ImageConverter.QualityTitle)
+                                .Description(ImageConverter.QualityDescription)
+                                .InteractiveElement(
+                                    NumberInput()
+                                        .HideCommandBar()
+                                        .Minimum(ImageHelper.MinQuality)
+                                        .Maximum(ImageHelper.MaxQuality)
+                                        .Value(_settingsProvider.GetSetting(targetImageQuality))
+                                        .OnValueChanged(OnQualityChanged)),
 
                     FileSelector()
                         .CanSelectManyFiles()
@@ -170,13 +196,14 @@ internal sealed class ImageConverterGuiTool : IGuiTool, IDisposable
         if (!string.IsNullOrEmpty(folderPath))
         {
             ImageConverterSupportedFormat targetFormat = UserSelectedImageFormat;
+            int quality = UserSelectedImageQuality;
             for (int i = 0; i < _itemList.Items.Count; i++)
             {
                 if (_itemList.Items[i] is ImageConverterTaskItemGui item)
                 {
                     string newFileName = Path.GetFileNameWithoutExtension(item.InputFile.FileName) + "." + targetFormat.ToString().ToLower();
                     string newFilePath = Path.Combine(folderPath, newFileName);
-                    await item.SaveAsync(newFilePath, targetFormat);
+                    await item.SaveAsync(newFilePath, targetFormat, quality);
                 }
             }
         }
@@ -200,6 +227,29 @@ internal sealed class ImageConverterGuiTool : IGuiTool, IDisposable
     private void OnItemListItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         UpdateButtonsState();
+    }
+
+    private void OnTargetImageFormatChanged(ImageConverterSupportedFormat format)
+    {
+        ConfigureQualityUI(format);
+    }
+
+    private void ConfigureQualityUI(ImageConverterSupportedFormat format)
+    {
+        if (format is ImageConverterSupportedFormat.JPEG or ImageConverterSupportedFormat.WEBP)
+        {
+            _qualitySetting.Enable();
+        }
+        else
+        {
+            // Quality only applies to lossy formats.
+            _qualitySetting.Disable();
+        }
+    }
+
+    private void OnQualityChanged(double value)
+    {
+        _settingsProvider.SetSetting(targetImageQuality, (int)value);
     }
 
     private void UpdateButtonsState()

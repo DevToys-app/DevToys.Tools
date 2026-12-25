@@ -169,6 +169,33 @@ namespace DevToys.Tools.Tools.Graphic.ImageConverter {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Quality of JPEG and WebP output, from 1 (smallest file) to 100 (best quality). Lossless formats ignore this setting..
+        /// </summary>
+        internal static string QualityDescription {
+            get {
+                return ResourceManager.GetString("QualityDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quality of JPEG and WebP output, from 1 (smallest file) to 100 (best quality). Defaults to 75..
+        /// </summary>
+        internal static string QualityOptionDescription {
+            get {
+                return ResourceManager.GetString("QualityOptionDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Output quality.
+        /// </summary>
+        internal static string QualityTitle {
+            get {
+                return ResourceManager.GetString("QualityTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Save all.
         /// </summary>
         internal static string SaveAll {
