@@ -119,4 +119,41 @@ public class JsonFormatterGuiToolTests : TestBase
         expectedResult = expectedResult.Replace("\r\n", Environment.NewLine);
         _outputTextArea.Text.Should().Be(expectedResult);
     }
+
+    [Fact(DisplayName = "Repair setting should be off by default")]
+    public void RepairSettingShouldBeOffByDefault()
+    {
+        var repairSetting = (IUISwitch)((IUISetting)_toolView.GetChildElementById("json-text-repair-setting")).InteractiveElement;
+        repairSetting.IsOn.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Format relaxed json when repair is enabled should return repaired json")]
+    public async Task FormatRelaxedJsonWithRepairEnabledShouldReturnRepairedJson()
+    {
+        _inputTextArea.Text("{ name: 'DevToys', tags: ['a', 'b',], enabled: True }");
+        await _tool.WorkTask;
+        _outputTextArea.Text.Should().Be("Unexpected character encountered while parsing value: T. Path 'enabled', line 1, position 47.");
+
+        var repairSetting = (IUISwitch)((IUISetting)_toolView.GetChildElementById("json-text-repair-setting")).InteractiveElement;
+        repairSetting.On();
+
+        var indentationOptions = (IUISelectDropDownList)((IUISetting)_toolView.GetChildElementById("json-text-indentation-setting")).InteractiveElement;
+        indentationOptions.Select(0); // Select TwoSpaces
+        await _tool.WorkTask;
+
+        string expectedResult = "{\r\n  \"name\": \"DevToys\",\r\n  \"tags\": [\r\n    \"a\",\r\n    \"b\"\r\n  ],\r\n  \"enabled\": true\r\n}";
+        expectedResult = expectedResult.Replace("\r\n", Environment.NewLine);
+        _outputTextArea.Text.Should().Be(expectedResult);
+    }
+
+    [Fact(DisplayName = "Format invalid json when repair is enabled and input cannot be repaired should return json exception message")]
+    public async Task FormatUnrepairableJsonWithRepairEnabledShouldReturnJsonExceptionMessage()
+    {
+        var repairSetting = (IUISwitch)((IUISetting)_toolView.GetChildElementById("json-text-repair-setting")).InteractiveElement;
+        repairSetting.On();
+
+        _inputTextArea.Text("   bar { \"foo\": 123 }  ");
+        await _tool.WorkTask;
+        _outputTextArea.Text.Should().Be("Unexpected character encountered while parsing value: b. Path '', line 1, position 3.");
+    }
 }
