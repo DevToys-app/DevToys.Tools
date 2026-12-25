@@ -45,6 +45,14 @@ internal sealed partial class Base64TextEncoderDecoderGuiTool : IGuiTool, IDispo
             name: $"{nameof(Base64TextEncoderDecoderGuiTool)}.{nameof(multilineMode)}",
             defaultValue: false);
 
+    /// <summary>
+    /// The end-of-line sequence the tool should use when converting text.
+    /// </summary>
+    private static readonly SettingDefinition<EndOfLineSequence> endOfLineSequence
+        = new(
+            name: $"{nameof(Base64TextEncoderDecoderGuiTool)}.{nameof(endOfLineSequence)}",
+            defaultValue: EndOfLineSequence.Unknown);
+
     private enum GridRows
     {
         Settings,
@@ -161,6 +169,18 @@ internal sealed partial class Base64TextEncoderDecoderGuiTool : IGuiTool, IDispo
                                                 .InteractiveElement(
                                                     _multilineModeSwitch
                                                         .OnToggle(OnMultilineModeChanged)
+                                            ),
+
+                                        Setting("base64-text-line-ending-setting")
+                                            .Title(Base64TextEncoderDecoder.LineEndingTitle)
+                                            .Description(Base64TextEncoderDecoder.LineEndingDescription)
+                                            .Handle(
+                                                _settingsProvider,
+                                                endOfLineSequence,
+                                                onOptionSelected: OnLineEndingChanged,
+                                                Item(Base64TextEncoderDecoder.LineEndingKeepOriginal, EndOfLineSequence.Unknown),
+                                                Item(Base64TextEncoderDecoder.LineEndingLF, EndOfLineSequence.LineFeed),
+                                                Item(Base64TextEncoderDecoder.LineEndingCRLF, EndOfLineSequence.CarriageReturnLineFeed)
                                             )
                                     )
                             )
@@ -207,6 +227,11 @@ internal sealed partial class Base64TextEncoderDecoderGuiTool : IGuiTool, IDispo
     private void OnMultilineModeChanged(bool multilineMode)
     {
         _settingsProvider.SetSetting(Base64TextEncoderDecoderGuiTool.multilineMode, multilineMode);
+        StartConvert(_inputText.Text);
+    }
+
+    private void OnLineEndingChanged(EndOfLineSequence lineEnding)
+    {
         StartConvert(_inputText.Text);
     }
 
@@ -257,16 +282,28 @@ internal sealed partial class Base64TextEncoderDecoderGuiTool : IGuiTool, IDispo
         {
             await TaskSchedulerAwaiter.SwitchOffMainThreadAsync(cancellationToken);
 
+            EncodingConversion currentConversionMode = _settingsProvider.GetSetting(conversionMode);
+            bool useMultilineMode = _settingsProvider.GetSetting(multilineMode);
+            EndOfLineSequence lineEnding = _settingsProvider.GetSetting(endOfLineSequence);
+            bool normalizeLineEnding = lineEnding != EndOfLineSequence.Unknown;
+
+            if (normalizeLineEnding && currentConversionMode == EncodingConversion.Encode)
+            {
+                // The text editors of the app (and the clipboard on Windows) can normalize line endings
+                // to the ones of the current platform. Restore the sequence selected by the user before encoding.
+                input = input.ReplaceLineEndings(lineEnding.ToLineBreakCharacters());
+            }
+
             string conversionResult;
 
-            if (!_settingsProvider.GetSetting(multilineMode))
+            if (!useMultilineMode)
             {
                 conversionResult = GetConversionString(input, encoderSetting, cancellationToken);
             }
             else
             {
                 List<string> resultLines = [];
-                List<string> inputLines = [.. input.Split([Environment.NewLine], StringSplitOptions.None)];
+                List<string> inputLines = [.. input.ReplaceLineEndings("\n").Split('\n')];
 
                 inputLines.ForEach(line =>
                 {
@@ -274,7 +311,14 @@ internal sealed partial class Base64TextEncoderDecoderGuiTool : IGuiTool, IDispo
                     resultLines.Add(tempResult);
                 });
 
-                conversionResult = string.Join(Environment.NewLine, resultLines);
+                conversionResult = string.Join(
+                    lineEnding == EndOfLineSequence.Unknown ? Environment.NewLine : lineEnding.ToLineBreakCharacters(),
+                    resultLines);
+            }
+
+            if (normalizeLineEnding && currentConversionMode == EncodingConversion.Decode)
+            {
+                conversionResult = conversionResult.ReplaceLineEndings(lineEnding.ToLineBreakCharacters());
             }
 
             cancellationToken.ThrowIfCancellationRequested();

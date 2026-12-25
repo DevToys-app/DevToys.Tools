@@ -131,6 +131,51 @@ namespace DevToys.Tools.Tools.EncodersDecoders.Base64Text {
                 return ResourceManager.GetString("MultilineOptionDescription", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Line ending.
+        /// </summary>
+        internal static string LineEndingTitle {
+            get {
+                return ResourceManager.GetString("LineEndingTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to End-of-line sequence to use when encoding or decoding text.
+        /// </summary>
+        internal static string LineEndingDescription {
+            get {
+                return ResourceManager.GetString("LineEndingDescription", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Keep as-is.
+        /// </summary>
+        internal static string LineEndingKeepOriginal {
+            get {
+                return ResourceManager.GetString("LineEndingKeepOriginal", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to LF (\n).
+        /// </summary>
+        internal static string LineEndingLF {
+            get {
+                return ResourceManager.GetString("LineEndingLF", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to CRLF (\r\n).
+        /// </summary>
+        internal static string LineEndingCRLF {
+            get {
+                return ResourceManager.GetString("LineEndingCRLF", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to Whether to encode or decode Base64 text.
