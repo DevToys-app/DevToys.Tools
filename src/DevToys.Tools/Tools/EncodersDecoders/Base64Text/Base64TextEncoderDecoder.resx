@@ -193,4 +193,19 @@
   <data name="MultilineOptionDescription" xml:space="preserve">
     <value>Whether to encode / decode each line separately</value>
   </data>
+  <data name="LineEndingTitle" xml:space="preserve">
+    <value>Line ending</value>
+  </data>
+  <data name="LineEndingDescription" xml:space="preserve">
+    <value>End-of-line sequence to use when encoding or decoding text</value>
+  </data>
+  <data name="LineEndingKeepOriginal" xml:space="preserve">
+    <value>Keep as-is</value>
+  </data>
+  <data name="LineEndingLF" xml:space="preserve">
+    <value>LF (\n)</value>
+  </data>
+  <data name="LineEndingCRLF" xml:space="preserve">
+    <value>CRLF (\r\n)</value>
+  </data>
 </root>
