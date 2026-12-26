@@ -68,6 +68,15 @@ namespace DevToys.Tools.Tools.Generators.LoremIpsum {
                 return ResourceManager.GetString("AccessibleName", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Characters.
+        /// </summary>
+        internal static string CharactersType {
+            get {
+                return ResourceManager.GetString("CharactersType", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to Configuration.
@@ -97,7 +106,7 @@ namespace DevToys.Tools.Tools.Generators.LoremIpsum {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Number of words, sentences or paragraphs to generate.
+        ///   Looks up a localized string similar to Number of characters, words, sentences or paragraphs to generate.
         /// </summary>
         internal static string LengthDescription {
             get {
@@ -106,7 +115,7 @@ namespace DevToys.Tools.Tools.Generators.LoremIpsum {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Number of words, sentences or paragraphs to generate.
+        ///   Looks up a localized string similar to Number of characters, words, sentences or paragraphs to generate.
         /// </summary>
         internal static string LengthOptionDescription {
             get {
@@ -295,7 +304,7 @@ namespace DevToys.Tools.Tools.Generators.LoremIpsum {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Generate words, sentences or paragraphs of Lorem Ipsum.
+        ///   Looks up a localized string similar to Generate characters, words, sentences or paragraphs of Lorem Ipsum.
         /// </summary>
         internal static string TypeDescription {
             get {
@@ -304,7 +313,7 @@ namespace DevToys.Tools.Tools.Generators.LoremIpsum {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Whether words, sentences or paragraphs should be generated.
+        ///   Looks up a localized string similar to Whether characters, words, sentences or paragraphs should be generated.
         /// </summary>
         internal static string TypeOptionDescription {
             get {
