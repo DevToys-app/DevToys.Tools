@@ -1663,6 +1663,15 @@ namespace DevToys.Tools.Tools.Testers.RegExTester {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Match list.
+        /// </summary>
+        internal static string MatchListMode {
+            get {
+                return ResourceManager.GetString("MatchListMode", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Location.
         /// </summary>
         internal static string MatchLocation {
@@ -1699,6 +1708,24 @@ namespace DevToys.Tools.Tools.Testers.RegExTester {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Mode.
+        /// </summary>
+        internal static string Mode {
+            get {
+                return ResourceManager.GetString("Mode", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Choose whether the tool lists matches or replaces them. The replacement text below supports substitution tokens such as $1, ${name} and $&amp;, as well as escaped characters such as \n, \t and \u0009.
+        /// </summary>
+        internal static string ModeDescription {
+            get {
+                return ResourceManager.GetString("ModeDescription", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Multiline.
         /// </summary>
         internal static string Multiline {
@@ -1734,6 +1761,42 @@ namespace DevToys.Tools.Tools.Testers.RegExTester {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to Replace.
+        /// </summary>
+        internal static string Replace {
+            get {
+                return ResourceManager.GetString("Replace", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Replaced text.
+        /// </summary>
+        internal static string ReplacedText {
+            get {
+                return ResourceManager.GetString("ReplacedText", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Replacement.
+        /// </summary>
+        internal static string Replacement {
+            get {
+                return ResourceManager.GetString("Replacement", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Replace.
+        /// </summary>
+        internal static string ReplaceMode {
+            get {
+                return ResourceManager.GetString("ReplaceMode", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Right To Left.
         /// </summary>

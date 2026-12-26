@@ -1,4 +1,5 @@
 ﻿using System.Text.RegularExpressions;
+using DevToys.Tools.Helpers;
 using Microsoft.Extensions.Logging;
 
 namespace DevToys.Tools.Tools.Testers.RegExTester;
@@ -153,10 +154,28 @@ internal sealed class RegExTesterGuiTool : IGuiTool, IDisposable
             name: $"{nameof(RegExTesterGuiTool)}.{nameof(rightToLeft)}",
             defaultValue: false);
 
+    private static readonly SettingDefinition<RegExTesterMode> mode
+        = new(
+            name: $"{nameof(RegExTesterGuiTool)}.{nameof(mode)}",
+            defaultValue: RegExTesterMode.MatchList);
+
+    private enum RegExTesterMode
+    {
+        MatchList,
+        Replace,
+    }
+
     private enum GridRows
     {
         TopAuto,
         Stretch,
+    }
+
+    private enum LeftPaneRows
+    {
+        RegularExpression,
+        Replacement,
+        Text,
     }
 
     private enum GridColumns
@@ -173,6 +192,8 @@ internal sealed class RegExTesterGuiTool : IGuiTool, IDisposable
     private readonly IUIDataGrid _matchesDataGrid = DataGrid("regex-tester-match-information-data-grid");
     private readonly IUISingleLineTextInput _regexInput = SingleLineTextInput("regex-tester-regular-expression-input");
     private readonly IUIMultiLineTextInput _inputText = MultiLineTextInput("regex-tester-text-input");
+    private readonly IUISingleLineTextInput _replacementInput = SingleLineTextInput("regex-tester-replacement-input");
+    private readonly IUIMultiLineTextInput _replacedText = MultiLineTextInput("regex-tester-replace-result");
 
     private CancellationTokenSource? _cancellationTokenSource;
 
@@ -183,6 +204,7 @@ internal sealed class RegExTesterGuiTool : IGuiTool, IDisposable
         _settingsProvider = settingsProvider;
 
         OnEcmaScriptOptionChangedAsync(_settingsProvider.GetSetting(ecmaScript));
+        ApplyMode(_settingsProvider.GetSetting(mode));
     }
 
     // For unit tests.
@@ -218,6 +240,16 @@ internal sealed class RegExTesterGuiTool : IGuiTool, IDisposable
                                     .Title(RegExTester.Options)
 
                                     .WithSettings(
+                                        Setting("regex-tester-mode-setting")
+                                            .Title(RegExTester.Mode)
+                                            .Description(RegExTester.ModeDescription)
+                                            .Handle(
+                                                _settingsProvider,
+                                                mode,
+                                                OnModeChanged,
+                                                Item(RegExTester.MatchListMode, RegExTesterMode.MatchList),
+                                                Item(RegExTester.ReplaceMode, RegExTesterMode.Replace)),
+
                                         Setting("regex-tester-all-matches-setting")
                                             .Title(RegExTester.AllMatches)
                                             .Description(RegExTester.AllMatchesDescription)
@@ -312,15 +344,16 @@ internal sealed class RegExTesterGuiTool : IGuiTool, IDisposable
                                     .ColumnMediumSpacing()
 
                                     .Rows(
-                                        (GridRows.TopAuto, Auto),
-                                        (GridRows.Stretch, new UIGridLength(1, UIGridUnitType.Fraction)))
+                                        (LeftPaneRows.RegularExpression, Auto),
+                                        (LeftPaneRows.Replacement, Auto),
+                                        (LeftPaneRows.Text, new UIGridLength(1, UIGridUnitType.Fraction)))
 
                                     .Columns(
                                         (GridColumns.Stretch, new UIGridLength(1, UIGridUnitType.Fraction)))
 
                                     .Cells(
                                         Cell(
-                                            GridRows.TopAuto,
+                                            LeftPaneRows.RegularExpression,
                                             GridColumns.Stretch,
 
                                             _regexInput
@@ -328,7 +361,15 @@ internal sealed class RegExTesterGuiTool : IGuiTool, IDisposable
                                                 .OnTextChanged(OnRegularExpressionChangedAsync)),
 
                                         Cell(
-                                            GridRows.Stretch,
+                                            LeftPaneRows.Replacement,
+                                            GridColumns.Stretch,
+
+                                            _replacementInput
+                                                .Title(RegExTester.Replacement)
+                                                .OnTextChanged(OnReplacementChangedAsync)),
+
+                                        Cell(
+                                            LeftPaneRows.Text,
                                             GridColumns.Stretch,
 
                                             _inputText
@@ -347,13 +388,23 @@ internal sealed class RegExTesterGuiTool : IGuiTool, IDisposable
                                             .WithRows(cheatSheetRows))
 
                                     .WithBottomPaneChild(
-                                        _matchesDataGrid
-                                            .Title(RegExTester.MatchInformation)
-                                            .WithColumns(
-                                                RegExTester.MatchName,
-                                                RegExTester.MatchLocation,
-                                                RegExTester.MatchValue)
-                                            .OnRowSelected(OnMatchesDataGridRowSelected))))));
+                                        Stack()
+                                            .Vertical()
+                                            .UseMaxHeight()
+                                            .WithChildren(
+                                                _matchesDataGrid
+                                                    .Title(RegExTester.MatchInformation)
+                                                    .WithColumns(
+                                                        RegExTester.MatchName,
+                                                        RegExTester.MatchLocation,
+                                                        RegExTester.MatchValue)
+                                                    .OnRowSelected(OnMatchesDataGridRowSelected)
+                                                    .Extendable(),
+
+                                                _replacedText
+                                                    .Title(RegExTester.ReplacedText)
+                                                    .ReadOnly()
+                                                    .Extendable()))))));
 
     public void OnDataReceived(string dataTypeName, object? parsedData)
     {
@@ -406,7 +457,35 @@ internal sealed class RegExTesterGuiTool : IGuiTool, IDisposable
         }
     }
 
+    private void OnModeChanged(RegExTesterMode value)
+    {
+        ApplyMode(value);
+        StartRegExMatch();
+    }
+
+    private void ApplyMode(RegExTesterMode value)
+    {
+        if (value == RegExTesterMode.Replace)
+        {
+            _replacementInput.Show();
+            _replacedText.Show();
+            _matchesDataGrid.Hide();
+        }
+        else
+        {
+            _replacementInput.Hide();
+            _replacedText.Hide();
+            _matchesDataGrid.Show();
+        }
+    }
+
     private ValueTask OnSettingChangedAsync(bool _)
+    {
+        StartRegExMatch();
+        return ValueTask.CompletedTask;
+    }
+
+    private ValueTask OnReplacementChangedAsync(string replacement)
     {
         StartRegExMatch();
         return ValueTask.CompletedTask;
@@ -434,6 +513,8 @@ internal sealed class RegExTesterGuiTool : IGuiTool, IDisposable
             = RegExMatchAsync(
                 _regexInput.Text,
                 _inputText.Text,
+                _replacementInput.Text,
+                _settingsProvider.GetSetting(mode) == RegExTesterMode.Replace,
                 _settingsProvider.GetSetting(allMatches),
                 _settingsProvider.GetSetting(ecmaScript),
                 _settingsProvider.GetSetting(cultureInvariant),
@@ -448,6 +529,8 @@ internal sealed class RegExTesterGuiTool : IGuiTool, IDisposable
     private async Task RegExMatchAsync(
         string regex,
         string text,
+        string replacement,
+        bool replaceMode,
         bool allMatches,
         bool isEcmaScript,
         bool isCultureInvariant,
@@ -534,6 +617,11 @@ internal sealed class RegExTesterGuiTool : IGuiTool, IDisposable
                 _inputText.Highlight(highlightedSpans.ToArray());
 
                 _matchesDataGrid.WithRows(gridRows.ToArray());
+
+                if (replaceMode)
+                {
+                    _replacedText.Text(RegexReplaceHelper.Replace(regexObject, text, replacement, allMatches));
+                }
             }
             catch (Exception ex)
             {
