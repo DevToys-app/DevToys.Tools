@@ -681,6 +681,9 @@ Within a character set, only \, -, and ] need to be escaped.</value>
   <data name="MatchInformation" xml:space="preserve">
     <value>Match information</value>
   </data>
+  <data name="MatchListMode" xml:space="preserve">
+    <value>Match list</value>
+  </data>
   <data name="MatchLocation" xml:space="preserve">
     <value>Location</value>
   </data>
@@ -693,6 +696,12 @@ Within a character set, only \, -, and ] need to be escaped.</value>
   <data name="MatchValue" xml:space="preserve">
     <value>Value</value>
   </data>
+  <data name="Mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="ModeDescription" xml:space="preserve">
+    <value>Choose whether the tool lists matches or replaces them. The replacement text below supports substitution tokens such as $1, ${name} and $&amp;, as well as escaped characters such as \n, \t and \u0009.</value>
+  </data>
   <data name="Multiline" xml:space="preserve">
     <value>Multiline</value>
   </data>
@@ -704,6 +713,18 @@ Within a character set, only \, -, and ] need to be escaped.</value>
   </data>
   <data name="RegularExpression" xml:space="preserve">
     <value>Regular expression</value>
+  </data>
+  <data name="Replace" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="ReplacedText" xml:space="preserve">
+    <value>Replaced text</value>
+  </data>
+  <data name="Replacement" xml:space="preserve">
+    <value>Replacement</value>
+  </data>
+  <data name="ReplaceMode" xml:space="preserve">
+    <value>Replace</value>
   </data>
   <data name="RightToLeft" xml:space="preserve">
     <value>Right To Left</value>
