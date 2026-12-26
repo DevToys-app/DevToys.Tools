@@ -111,33 +111,55 @@ internal sealed class LipsumGenerator
     }
 
     /// <summary>
-    /// Generates a single string (in an array with only this as an element) 
-    /// by getting the first 'count' characters from LipsumText.
+    /// Generates a single string (in an array with only this as an element)
+    /// containing exactly 'count' characters from the LipsumText.
     /// </summary>
-    /// <param name="count"></param>
-    /// <param name="formatString"></param>
-    /// <returns></returns>
+    /// <param name="count">The number of characters to generate.</param>
+    /// <returns>An array containing the generated text.</returns>
     internal string[] GenerateCharacters(int count)
     {
-        string[] result = new string[1];
-
-        /* This whole method needs some thought.  
-         * Right now it just grabs 'count' amount 
-         * of characters from the beginning of the
-         * LipsumText.  It'd be nice if it could 
-         * generate sentences and then truncate them 
-         * but I can't think of an elegant way to 
-         * do that at the moment.  TODO. */
-
-        if (count >= LipsumText.Length)
+        if (count <= 0)
         {
-            count = LipsumText.Length - 1;
+            return new[] { string.Empty };
         }
-        char[] chars = LipsumText.ToString().Substring(0, count).ToCharArray();
 
-        result[0] = new string(chars);
+        string text = LipsumText.ToString().Trim();
+        if (text.Length == 0)
+        {
+            return new[] { string.Empty };
+        }
 
-        return result;
+        var result = new StringBuilder(count);
+        int index = 0;
+        while (result.Length < count)
+        {
+            result.Append(text[index]);
+            index++;
+            if (index == text.Length)
+            {
+                index = 0;
+            }
+        }
+
+        // Avoid trailing whitespace so the final Trim() in GenerateLipsum
+        // does not shorten the requested character count.
+        while (char.IsWhiteSpace(result[count - 1]))
+        {
+            char next = text[index];
+            index++;
+            if (index == text.Length)
+            {
+                index = 0;
+            }
+
+            if (!char.IsWhiteSpace(next))
+            {
+                result[count - 1] = next;
+                break;
+            }
+        }
+
+        return new[] { result.ToString() };
     }
 
     /// <summary>

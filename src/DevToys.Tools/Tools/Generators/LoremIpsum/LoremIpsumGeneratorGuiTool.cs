@@ -25,7 +25,7 @@ internal sealed class LoremIpsumGeneratorGuiTool : IGuiTool
             defaultValue: LipsumsCorpus.LoremIpsum);
 
     /// <summary>
-    /// Whether a word, sentence, or paragraph should be generated.
+    /// Whether words, sentences, paragraphs or characters should be generated.
     /// </summary>
     private static readonly SettingDefinition<Features> type
         = new(
@@ -52,7 +52,7 @@ internal sealed class LoremIpsumGeneratorGuiTool : IGuiTool
     }
 
     private readonly ISettingsProvider _settingsProvider;
-    private readonly IUIMultiLineTextInput _outputText = MultiLineTextInput();
+    private readonly IUIMultiLineTextInput _outputText = MultiLineTextInput("lorem-ipsum-output");
 
     private LipsumGenerator _generator;
 
@@ -92,7 +92,7 @@ internal sealed class LoremIpsumGeneratorGuiTool : IGuiTool
 
                                     Label().Text(LoremIpsumGenerator.ConfigurationTitle),
 
-                                    Setting()
+                                    Setting("lorem-ipsum-corpus-setting")
                                         .Icon("FluentSystemIcons", '\uE178')
                                         .Title(LoremIpsumGenerator.LipsumTitle)
                                         .Handle(
@@ -112,7 +112,7 @@ internal sealed class LoremIpsumGeneratorGuiTool : IGuiTool
                                             Item(LoremIpsumGenerator.LipsumTheRaven, LipsumsCorpus.TheRaven),
                                             Item(LoremIpsumGenerator.LipsumTierrayLuna, LipsumsCorpus.TierrayLuna)),
 
-                                    Setting()
+                                    Setting("lorem-ipsum-type-setting")
                                         .Icon("FluentSystemIcons", '\uEB28')
                                         .Title(LoremIpsumGenerator.TypeTitle)
                                         .Description(LoremIpsumGenerator.TypeDescription)
@@ -122,14 +122,15 @@ internal sealed class LoremIpsumGeneratorGuiTool : IGuiTool
                                             OnSettingChanged,
                                             Item(LoremIpsumGenerator.WordsType, Features.Words),
                                             Item(LoremIpsumGenerator.SentencesType, Features.Sentences),
-                                            Item(LoremIpsumGenerator.ParagraphsType, Features.Paragraphs)),
+                                            Item(LoremIpsumGenerator.ParagraphsType, Features.Paragraphs),
+                                            Item(LoremIpsumGenerator.CharactersType, Features.Characters)),
 
                                     Setting()
                                         .Icon("FluentSystemIcons", '\uF57D')
                                         .Title(LoremIpsumGenerator.LengthTitle)
                                         .Description(LoremIpsumGenerator.LengthDescription)
                                         .InteractiveElement(
-                                            NumberInput()
+                                            NumberInput("lorem-ipsum-length-input")
                                                 .HideCommandBar()
                                                 .Minimum(1)
                                                 .Maximum(5000)
